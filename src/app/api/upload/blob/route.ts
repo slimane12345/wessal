@@ -8,21 +8,21 @@ export async function GET() {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const token = getBlobToken();
-  if (!token) {
+  if (!isBlobEnabled()) {
     return NextResponse.json(
       { error: "BLOB_NOT_CONFIGURED" },
       { status: 503 }
     );
   }
 
+  const token = getBlobToken();
   const body = (await request.json()) as HandleUploadBody;
 
   try {
     const jsonResponse = await handleUpload({
       body,
       request,
-      token,
+      ...(token ? { token } : {}),
       onBeforeGenerateToken: async (pathname) => {
         const user = await getCurrentUser();
         if (!user) {

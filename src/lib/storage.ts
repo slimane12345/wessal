@@ -19,7 +19,7 @@ export function getBlobToken(): string | undefined {
 }
 
 export function isBlobEnabled(): boolean {
-  return Boolean(getBlobToken());
+  return Boolean(getBlobToken() || process.env.BLOB_STORE_ID);
 }
 
 export function isTrustedUploadUrl(url: string, localPrefix: string): boolean {
@@ -44,21 +44,21 @@ export async function savePublicFile(
   buffer: Buffer,
   contentType: string
 ): Promise<string> {
-  const token = getBlobToken();
-  if (token) {
+  if (isBlobEnabled()) {
+    const token = getBlobToken();
     const pathname = `uploads/${category}/${fileName}`;
     const blob = await put(pathname, buffer, {
       access: "private",
       contentType,
       addRandomSuffix: false,
-      token,
+      ...(token ? { token } : {}),
     });
     return `/api/blob/${blob.pathname}`;
   }
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Settings → Environment Variables وتأكد من وجود BLOB_READ_WRITE_TOKEN مفعّلاً على Production ثم اضغط Redeploy."
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Connect to wessal ثم اضغط Redeploy."
     );
   }
 
@@ -74,20 +74,20 @@ export async function savePrivateFile(
   buffer: Buffer,
   contentType: string
 ): Promise<void> {
-  const token = getBlobToken();
-  if (token) {
+  if (isBlobEnabled()) {
+    const token = getBlobToken();
     await put(`private/${folder}/${fileKey}`, buffer, {
       access: "private",
       contentType,
       addRandomSuffix: false,
-      token,
+      ...(token ? { token } : {}),
     });
     return;
   }
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Settings → Environment Variables وتأكد من وجود BLOB_READ_WRITE_TOKEN مفعّلاً على Production ثم اضغط Redeploy."
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Connect to wessal ثم اضغط Redeploy."
     );
   }
 
@@ -100,10 +100,13 @@ export async function readPrivateFile(
   folder: "kyc" | "support",
   fileKey: string
 ): Promise<Buffer> {
-  const token = getBlobToken();
-  if (token) {
+  if (isBlobEnabled()) {
+    const token = getBlobToken();
     const pathname = `private/${folder}/${fileKey}`;
-    const result = await get(pathname, { access: "private", token });
+    const result = await get(pathname, {
+      access: "private",
+      ...(token ? { token } : {}),
+    });
     if (!result || result.statusCode !== 200 || !result.stream) {
       throw new Error("Blob not found");
     }
@@ -117,5 +120,5 @@ export async function readPrivateFile(
 
 export async function getUploadedBlobStream(pathname: string) {
   const token = getBlobToken();
-  return get(pathname, { access: "private", token });
+  return get(pathname, { access: "private", ...(token ? { token } : {}) });
 }

@@ -28,6 +28,9 @@ model User {
   brandWebsiteUrl         String?
   brandDocPath            String?
   brandVerificationNote   String?
+  emailVerified           Boolean   @default(true)
+  emailOtpHash            String?
+  emailOtpExpiry          DateTime?
   resetTokenHash          String?
   resetTokenExpiry        DateTime?
   createdAt               DateTime  @default(now())

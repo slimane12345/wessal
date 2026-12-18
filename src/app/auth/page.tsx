@@ -25,7 +25,7 @@ function AuthContent() {
       : "login";
   const initialRole = searchParams.get("role") === "CREATOR" ? "CREATOR" : "BRAND";
 
-  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">(initialMode);
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset" | "verify">(initialMode);
   const [role, setRole] = useState<"BRAND" | "CREATOR">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,10 +34,19 @@ function AuthContent() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("Casablanca");
   const [niche, setNiche] = useState("E-commerce");
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [devResetUrl, setDevResetUrl] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   useEffect(() => {
     setMode(initialMode);
@@ -58,6 +67,17 @@ function AuthContent() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.error === "EMAIL_NOT_VERIFIED" && data.email) {
+          setVerifyEmail(data.email);
+          setOtpCode("");
+          setMode("verify");
+          setInfo(
+            lang === "ar"
+              ? "حسابك غير مؤكد بعد. أدخل الرمز المرسل لبريدك أو اضغط إعادة الإرسال."
+              : "Votre compte n'est pas encore vérifié. Saisissez le code reçu ou renvoyez-le."
+          );
+          return;
+        }
         setError(data.error || "Login failed");
         return;
       }
@@ -130,6 +150,27 @@ function AuthContent() {
       return;
     }
 
+    if (mode === "verify") {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/auth/verify-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: verifyEmail || email, code: otpCode }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || (lang === "ar" ? "الرمز غير صحيح أو منتهي الصلاحية" : "Code invalide ou expiré"));
+          return;
+        }
+        await refreshUser();
+        router.push("/dashboard");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -151,11 +192,49 @@ function AuthContent() {
         setError(data.error || "Registration failed");
         return;
       }
+      if (data.requiresVerification) {
+        setVerifyEmail(data.email || email);
+        setOtpCode("");
+        setResendCooldown(60);
+        setMode("verify");
+        setInfo(
+          data.devOtp
+            ? `Dev OTP: ${data.devOtp}`
+            : lang === "ar"
+            ? `تم إرسال رمز تأكيد من 6 أرقام إلى ${data.email || email}. تحقق من صندوق الوارد (أو الرسائل غير المرغوب فيها Spam).`
+            : `Un code de vérification à 6 chiffres a été envoyé à ${data.email || email}. Vérifiez votre boîte de réception (ou Spam).`
+        );
+        return;
+      }
       await refreshUser();
       router.push("/dashboard");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0) return;
+    setError("");
+    const targetEmail = verifyEmail || email;
+    const res = await fetch("/api/auth/resend-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: targetEmail }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.error || "Failed to resend code");
+      return;
+    }
+    setResendCooldown(60);
+    setInfo(
+      data.devOtp
+        ? `Dev OTP: ${data.devOtp}`
+        : lang === "ar"
+        ? `تم إرسال رمز جديد إلى ${targetEmail}.`
+        : `Un nouveau code a été envoyé à ${targetEmail}.`
+    );
   };
 
   return (
@@ -174,6 +253,10 @@ function AuthContent() {
               ? lang === "ar"
                 ? "استعادة كلمة المرور"
                 : "Mot de passe oublié"
+              : mode === "verify"
+              ? lang === "ar"
+                ? "تأكيد البريد الإلكتروني"
+                : "Vérification de l'e-mail"
               : lang === "ar"
               ? "تعيين كلمة مرور جديدة"
               : "Nouveau mot de passe"}
@@ -308,7 +391,49 @@ function AuthContent() {
             </>
           )}
 
-          {mode !== "reset" && (
+          {mode === "verify" && (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center text-xs text-slate-600">
+                {lang === "ar" ? "البريد الإلكتروني:" : "E-mail :"}{" "}
+                <strong className="text-slate-900">{verifyEmail || email}</strong>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-center text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "أدخل رمز التأكيد (6 أرقام)" : "Entrez le code à 6 chiffres"}
+                </label>
+                <input
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="000000"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center font-mono text-2xl font-extrabold tracking-[0.5em] text-slate-900 outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="text-center">
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0}
+                  onClick={handleResendOtp}
+                  className="text-xs font-bold text-emerald-700 hover:underline disabled:text-slate-400"
+                >
+                  {resendCooldown > 0
+                    ? lang === "ar"
+                      ? `إعادة إرسال الرمز بعد ${resendCooldown} ثانية`
+                      : `Renvoyer le code dans ${resendCooldown}s`
+                    : lang === "ar"
+                    ? "لم يصلك الرمز؟ إعادة الإرسال"
+                    : "Code non reçu ? Renvoyer"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mode !== "reset" && mode !== "verify" && (
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">{t.auth.email}</label>
               <input
@@ -323,7 +448,7 @@ function AuthContent() {
             </div>
           )}
 
-          {mode !== "forgot" && (
+          {mode !== "forgot" && mode !== "verify" && (
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label className="block text-xs font-bold text-slate-700">
@@ -395,6 +520,10 @@ function AuthContent() {
               ? lang === "ar"
                 ? "إرسال رابط الاستعادة"
                 : "Envoyer le lien"
+              : mode === "verify"
+              ? lang === "ar"
+                ? "تأكيد الحساب والدخول"
+                : "Vérifier et se connecter"
               : lang === "ar"
               ? "حفظ كلمة المرور الجديدة"
               : "Enregistrer le mot de passe"}

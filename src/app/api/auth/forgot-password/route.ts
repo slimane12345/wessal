@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp, isValidEmail } from "@/lib/rate-limit";
+import { sendPasswordResetEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   try {
@@ -42,9 +43,15 @@ export async function POST(req: Request) {
       });
 
       const resetPath = `/auth?mode=reset&token=${rawToken}`;
-      if (process.env.NODE_ENV !== "production") {
+      const baseUrl =
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        req.headers.get("origin") ||
+        "http://localhost:3000";
+      const fullResetUrl = `${baseUrl.replace(/\/$/, "")}${resetPath}`;
+
+      const mailResult = await sendPasswordResetEmail(user.email, fullResetUrl);
+      if (mailResult.devMode && process.env.NODE_ENV !== "production") {
         devResetUrl = resetPath;
-        console.log(`[Wessal Password Reset] ${user.email} -> ${resetPath}`);
       }
     }
 

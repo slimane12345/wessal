@@ -33,6 +33,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
+    if (!user.emailVerified) {
+      return NextResponse.json(
+        { error: "EMAIL_NOT_VERIFIED", email: user.email },
+        { status: 403 }
+      );
+    }
+
     await setSessionCookie(user.id, user.role);
 
     return NextResponse.json({

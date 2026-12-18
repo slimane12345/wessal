@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { setSessionCookie } from "@/lib/auth";
 import { checkRateLimit, getClientIp, isValidEmail } from "@/lib/rate-limit";
+import { sendVerificationOtpEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   try {
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
 
     const safeRole = role === "CREATOR" ? "CREATOR" : "BRAND";
     const passwordHash = await bcrypt.hash(password, 10);
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    const otpHash = crypto.createHash("sha256").update(otpCode).digest("hex");
+    const otpExpiry = new Date(Date.now() + 15 * 60 * 1000);
 
     const user = await prisma.user.create({
       data: {
@@ -51,6 +55,9 @@ export async function POST(req: Request) {
         city: city || "Casablanca",
         companyName: safeRole === "BRAND" ? companyName || name : null,
         walletBalance: 0,
+        emailVerified: false,
+        emailOtpHash: otpHash,
+        emailOtpExpiry: otpExpiry,
       },
     });
 
@@ -76,17 +83,12 @@ export async function POST(req: Request) {
       });
     }
 
-    await setSessionCookie(user.id, user.role);
+    const mailResult = await sendVerificationOtpEmail(user.email, user.name, otpCode);
 
     return NextResponse.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        city: user.city,
-        walletBalance: user.walletBalance,
-      },
+      requiresVerification: true,
+      email: user.email,
+      ...(mailResult.devMode && process.env.NODE_ENV !== "production" ? { devOtp: otpCode } : {}),
     });
   } catch (err) {
     console.error("Register error:", err);

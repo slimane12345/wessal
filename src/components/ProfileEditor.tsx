@@ -16,6 +16,7 @@ import { AuthUser } from "@/components/AuthProvider";
 import { MOROCCAN_CITIES, NICHES } from "@/lib/constants";
 import CreatorVerificationCard from "@/components/CreatorVerificationCard";
 import BrandVerificationCard from "@/components/BrandVerificationCard";
+import { uploadPublicAsset } from "@/lib/client-upload";
 
 interface PortfolioItem {
   title: string;
@@ -78,18 +79,12 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
     file: File,
     category: "avatars" | "deliverables"
   ): Promise<string | null> => {
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("category", category);
-
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      alert(d.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
+    const result = await uploadPublicAsset(file, category);
+    if (!result.url) {
+      alert(result.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
       return null;
     }
-    const data = await res.json();
-    return data.url || null;
+    return result.url;
   };
 
   const handleAddPortfolio = () => {

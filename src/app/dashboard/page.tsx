@@ -31,6 +31,7 @@ import OrderChatModal from "@/components/OrderChatModal";
 import ProfileEditor from "@/components/ProfileEditor";
 import SupportCenter from "@/components/SupportCenter";
 import OrderInvoiceModal from "@/components/OrderInvoiceModal";
+import { uploadPublicAsset } from "@/lib/client-upload";
 
 interface OrderItem {
   id: string;
@@ -194,21 +195,12 @@ export default function DashboardPage() {
     file: File,
     category: "receipts" | "deliverables"
   ): Promise<string | null> => {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("category", category);
-
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      alert(d.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
+    const result = await uploadPublicAsset(file, category);
+    if (!result.url) {
+      alert(result.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
       return null;
     }
-    const data = await res.json();
-    return data.url || null;
+    return result.url;
   };
 
   const handleDeposit = async (e: React.FormEvent) => {
@@ -1205,7 +1197,7 @@ export default function DashboardPage() {
                   </span>
                   <input
                     type="file"
-                    accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp,application/pdf"
+                    accept="video/*,image/jpeg,image/png,image/webp,application/pdf"
                     disabled={delUploading}
                     className="hidden"
                     onChange={async (e) => {

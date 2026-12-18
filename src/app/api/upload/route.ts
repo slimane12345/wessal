@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { savePublicFile } from "@/lib/storage";
 
+const MP4_BOX_TYPES = new Set(["ftyp", "moov", "mdat", "wide", "free", "skip", "pnot"]);
+
 function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (buffer.length < 12) return false;
   switch (mimeType) {
@@ -32,11 +34,28 @@ function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
       );
     case "video/mp4":
     case "video/quicktime":
-      return buffer.subarray(4, 8).toString("ascii") === "ftyp";
+    case "video/x-m4v":
+    case "video/3gpp": {
+      const box = buffer.subarray(4, 8).toString("ascii");
+      return MP4_BOX_TYPES.has(box);
+    }
     default:
       return false;
   }
 }
+
+const EXT_TO_MIME: Record<string, string> = {
+  ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".m4v": "video/x-m4v",
+  ".webm": "video/webm",
+  ".3gp": "video/3gpp",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".pdf": "application/pdf",
+};
 
 type UploadCategory = "receipts" | "deliverables" | "avatars";
 
@@ -54,10 +73,12 @@ const CATEGORY_CONFIG: Record<
     },
   },
   deliverables: {
-    maxSizeBytes: 50 * 1024 * 1024, // 50 MB
+    maxSizeBytes: 100 * 1024 * 1024, // 100 MB
     allowedMimes: {
       "video/mp4": ".mp4",
       "video/quicktime": ".mov",
+      "video/x-m4v": ".mp4",
+      "video/3gpp": ".mp4",
       "video/webm": ".webm",
       "image/jpeg": ".jpg",
       "image/png": ".png",
@@ -116,16 +137,25 @@ export async function POST(req: Request) {
       );
     }
 
-    const ext = config.allowedMimes[file.type];
+    let effectiveMime = file.type;
+    if (!effectiveMime || effectiveMime === "application/octet-stream") {
+      const dotIdx = file.name.lastIndexOf(".");
+      const rawExt = dotIdx >= 0 ? file.name.slice(dotIdx).toLowerCase() : "";
+      if (EXT_TO_MIME[rawExt]) {
+        effectiveMime = EXT_TO_MIME[rawExt];
+      }
+    }
+
+    const ext = config.allowedMimes[effectiveMime];
     if (!ext) {
       return NextResponse.json(
-        { error: `Unsupported file type: ${file.type || "unknown"}` },
+        { error: `Unsupported file type: ${effectiveMime || "unknown"}` },
         { status: 400 }
       );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    if (!verifyMagicBytes(buffer, file.type)) {
+    if (!verifyMagicBytes(buffer, effectiveMime)) {
       return NextResponse.json(
         { error: "File content does not match declared file type" },
         { status: 400 }
@@ -133,14 +163,14 @@ export async function POST(req: Request) {
     }
 
     const fileName = `${Date.now()}-${crypto.randomUUID()}${ext}`;
-    const url = await savePublicFile(category, fileName, buffer, file.type);
+    const url = await savePublicFile(category, fileName, buffer, effectiveMime);
 
     return NextResponse.json(
       {
         url,
         originalName: file.name,
         size: file.size,
-        mimeType: file.type,
+        mimeType: effectiveMime,
       },
       { status: 201 }
     );

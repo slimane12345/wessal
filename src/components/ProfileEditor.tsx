@@ -73,13 +73,15 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
   // Loading states
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
+  const [mediaProgress, setMediaProgress] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const uploadAsset = async (
     file: File,
-    category: "avatars" | "deliverables"
+    category: "avatars" | "deliverables",
+    onProgress?: (percent: number) => void
   ): Promise<string | null> => {
-    const result = await uploadPublicAsset(file, category);
+    const result = await uploadPublicAsset(file, category, onProgress);
     if (!result.url) {
       alert(result.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
       return null;
@@ -501,22 +503,24 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100">
                   <Upload className="h-3.5 w-3.5" />
                   {mediaUploading
-                    ? t.dashboard.uploading
+                    ? `${t.dashboard.uploading} (${mediaProgress}%)`
                     : lang === "ar"
                     ? "رفع فيديو/صورة للعمل"
                     : "Téléverser vidéo/image"}
                   <input
                     type="file"
-                    accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp"
+                    accept="video/*,image/jpeg,image/png,image/webp"
                     disabled={mediaUploading}
                     className="hidden"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       setMediaUploading(true);
-                      const url = await uploadAsset(file, "deliverables");
+                      setMediaProgress(0);
+                      const url = await uploadAsset(file, "deliverables", setMediaProgress);
                       if (url) setNewMediaUrl(url);
                       setMediaUploading(false);
+                      e.target.value = "";
                     }}
                   />
                 </label>

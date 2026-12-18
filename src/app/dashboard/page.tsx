@@ -124,6 +124,7 @@ export default function DashboardPage() {
   const [delUrl, setDelUrl] = useState("");
   const [delNotes, setDelNotes] = useState("");
   const [delUploading, setDelUploading] = useState(false);
+  const [delProgress, setDelProgress] = useState(0);
 
   const [revRating, setRevRating] = useState(5);
   const [revComment, setRevComment] = useState("");
@@ -197,9 +198,10 @@ export default function DashboardPage() {
 
   const uploadFile = async (
     file: File,
-    category: "receipts" | "deliverables"
+    category: "receipts" | "deliverables",
+    onProgress?: (percent: number) => void
   ): Promise<string | null> => {
-    const result = await uploadPublicAsset(file, category);
+    const result = await uploadPublicAsset(file, category, onProgress);
     if (!result.url) {
       alert(result.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
       return null;
@@ -1141,11 +1143,22 @@ export default function DashboardPage() {
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 px-4 py-4 text-center transition hover:border-indigo-400 hover:bg-indigo-50">
                   <Upload className="h-5 w-5 text-indigo-600" />
                   <span className="mt-1 text-xs font-bold text-indigo-900">
-                    {delUploading ? t.dashboard.uploading : t.dashboard.uploadDeliverable}
+                    {delUploading
+                      ? `${t.dashboard.uploading} (${delProgress}%)`
+                      : t.dashboard.uploadDeliverable}
                   </span>
-                  <span className="mt-0.5 text-[11px] text-slate-500">
-                    {t.dashboard.uploadDeliverableHint}
-                  </span>
+                  {delUploading ? (
+                    <div className="mt-2 h-2 w-full max-w-xs overflow-hidden rounded-full bg-indigo-100">
+                      <div
+                        className="h-full rounded-full bg-indigo-600 transition-all duration-200"
+                        style={{ width: `${delProgress}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <span className="mt-0.5 text-[11px] text-slate-500">
+                      {t.dashboard.uploadDeliverableHint}
+                    </span>
+                  )}
                   <input
                     type="file"
                     accept="video/*,image/jpeg,image/png,image/webp,application/pdf"
@@ -1155,9 +1168,11 @@ export default function DashboardPage() {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       setDelUploading(true);
-                      const url = await uploadFile(file, "deliverables");
+                      setDelProgress(0);
+                      const url = await uploadFile(file, "deliverables", setDelProgress);
                       if (url) setDelUrl(url);
                       setDelUploading(false);
+                      e.target.value = "";
                     }}
                   />
                 </label>

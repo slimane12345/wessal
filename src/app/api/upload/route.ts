@@ -4,7 +4,17 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { savePublicFile } from "@/lib/storage";
 
-const MP4_BOX_TYPES = new Set(["ftyp", "moov", "mdat", "wide", "free", "skip", "pnot"]);
+const MP4_BOX_TYPES = new Set([
+  "ftyp",
+  "moov",
+  "mdat",
+  "wide",
+  "free",
+  "skip",
+  "pnot",
+  "uuid",
+  "meta",
+]);
 
 function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (buffer.length < 12) return false;
@@ -26,18 +36,36 @@ function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
     case "application/pdf":
       return buffer.subarray(0, 4).toString("ascii") === "%PDF";
     case "video/webm":
+    case "video/x-matroska":
       return (
         buffer[0] === 0x1a &&
         buffer[1] === 0x45 &&
         buffer[2] === 0xdf &&
         buffer[3] === 0xa3
       );
+    case "video/avi":
+    case "video/x-msvideo":
+      return (
+        buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+        buffer.subarray(8, 12).toString("ascii") === "AVI "
+      );
+    case "video/ogg":
+      return buffer.subarray(0, 4).toString("ascii") === "OggS";
+    case "video/mpeg":
+      return (
+        buffer[0] === 0x00 &&
+        buffer[1] === 0x00 &&
+        buffer[2] === 0x01 &&
+        (buffer[3] === 0xba || buffer[3] === 0xb3)
+      );
     case "video/mp4":
     case "video/quicktime":
     case "video/x-m4v":
     case "video/3gpp": {
       const box = buffer.subarray(4, 8).toString("ascii");
-      return MP4_BOX_TYPES.has(box);
+      if (MP4_BOX_TYPES.has(box)) return true;
+      // Some camera/phone MP4/MOV files place ftyp/moov slightly after leading null bytes
+      return buffer.subarray(0, 64).includes(Buffer.from("ftyp"));
     }
     default:
       return false;
@@ -50,6 +78,11 @@ const EXT_TO_MIME: Record<string, string> = {
   ".m4v": "video/x-m4v",
   ".webm": "video/webm",
   ".3gp": "video/3gpp",
+  ".mkv": "video/x-matroska",
+  ".avi": "video/x-msvideo",
+  ".mpeg": "video/mpeg",
+  ".mpg": "video/mpeg",
+  ".ogv": "video/ogg",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
@@ -73,13 +106,18 @@ const CATEGORY_CONFIG: Record<
     },
   },
   deliverables: {
-    maxSizeBytes: 100 * 1024 * 1024, // 100 MB
+    maxSizeBytes: 250 * 1024 * 1024, // 250 MB
     allowedMimes: {
       "video/mp4": ".mp4",
       "video/quicktime": ".mov",
       "video/x-m4v": ".mp4",
       "video/3gpp": ".mp4",
       "video/webm": ".webm",
+      "video/x-matroska": ".mkv",
+      "video/avi": ".avi",
+      "video/x-msvideo": ".avi",
+      "video/mpeg": ".mpeg",
+      "video/ogg": ".ogv",
       "image/jpeg": ".jpg",
       "image/png": ".png",
       "image/webp": ".webp",

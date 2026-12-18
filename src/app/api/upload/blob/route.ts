@@ -10,16 +10,25 @@ import { getCurrentUser } from "@/lib/auth";
 import { getBlobToken, isBlobEnabled } from "@/lib/storage";
 
 const ALLOWED_CONTENT_TYPES = [
+  "video/*",
+  "image/*",
   "video/mp4",
   "video/quicktime",
   "video/webm",
   "video/x-m4v",
   "video/3gpp",
+  "video/x-matroska",
+  "video/avi",
+  "video/x-msvideo",
+  "video/mpeg",
+  "video/ogg",
   "image/jpeg",
   "image/png",
   "image/webp",
   "application/pdf",
 ];
+
+const MAX_UPLOAD_BYTES = 250 * 1024 * 1024; // 250 MB
 
 function isValidUploadPathname(pathname: string): boolean {
   return (
@@ -63,7 +72,7 @@ export async function POST(request: Request): Promise<NextResponse> {
             pathname,
             operations: ["put"],
             allowedContentTypes: ALLOWED_CONTENT_TYPES,
-            maximumSizeInBytes: 100 * 1024 * 1024, // 100 MB
+            maximumSizeInBytes: MAX_UPLOAD_BYTES,
           });
 
           return {
@@ -92,7 +101,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         }
         return {
           allowedContentTypes: ALLOWED_CONTENT_TYPES,
-          maximumSizeInBytes: 100 * 1024 * 1024,
+          maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: true,
         };
       },

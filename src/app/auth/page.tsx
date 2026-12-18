@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, Building2, Video } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
@@ -38,6 +38,14 @@ function AuthContent() {
   const [info, setInfo] = useState("");
   const [devResetUrl, setDevResetUrl] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+    if (initialMode === "register") {
+      setEmail("");
+      setPassword("");
+    }
+  }, [initialMode]);
 
   const doLogin = async (loginEmail: string, loginPass: string) => {
     setError("");
@@ -202,7 +210,7 @@ function AuthContent() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           {mode === "register" && (
             <>
               {/* Role selector */}
@@ -306,6 +314,8 @@ function AuthContent() {
               <input
                 required
                 type="email"
+                name={mode === "register" ? "new-email" : "email"}
+                autoComplete={mode === "register" ? "off" : "username"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
@@ -341,6 +351,8 @@ function AuthContent() {
                 required
                 type="password"
                 minLength={6}
+                name={mode === "register" ? "new-password" : "password"}
+                autoComplete={mode === "register" || mode === "reset" ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"

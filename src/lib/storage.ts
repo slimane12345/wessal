@@ -2,8 +2,24 @@ import { put, get } from "@vercel/blob";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
+export function getBlobToken(): string | undefined {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    return process.env.BLOB_READ_WRITE_TOKEN;
+  }
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      key.endsWith("_READ_WRITE_TOKEN") &&
+      typeof val === "string" &&
+      val.startsWith("vercel_blob_rw_")
+    ) {
+      return val;
+    }
+  }
+  return undefined;
+}
+
 export function isBlobEnabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  return Boolean(getBlobToken());
 }
 
 export function isTrustedUploadUrl(url: string, localPrefix: string): boolean {
@@ -28,19 +44,21 @@ export async function savePublicFile(
   buffer: Buffer,
   contentType: string
 ): Promise<string> {
-  if (isBlobEnabled()) {
+  const token = getBlobToken();
+  if (token) {
     const pathname = `uploads/${category}/${fileName}`;
     const blob = await put(pathname, buffer, {
       access: "private",
       contentType,
       addRandomSuffix: false,
+      token,
     });
     return `/api/blob/${blob.pathname}`;
   }
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Create Blob → Connect to wessal ثم اضغط Redeploy."
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Settings → Environment Variables وتأكد من وجود BLOB_READ_WRITE_TOKEN مفعّلاً على Production ثم اضغط Redeploy."
     );
   }
 
@@ -56,18 +74,20 @@ export async function savePrivateFile(
   buffer: Buffer,
   contentType: string
 ): Promise<void> {
-  if (isBlobEnabled()) {
+  const token = getBlobToken();
+  if (token) {
     await put(`private/${folder}/${fileKey}`, buffer, {
       access: "private",
       contentType,
       addRandomSuffix: false,
+      token,
     });
     return;
   }
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Create Blob → Connect to wessal ثم اضغط Redeploy."
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Settings → Environment Variables وتأكد من وجود BLOB_READ_WRITE_TOKEN مفعّلاً على Production ثم اضغط Redeploy."
     );
   }
 
@@ -80,9 +100,10 @@ export async function readPrivateFile(
   folder: "kyc" | "support",
   fileKey: string
 ): Promise<Buffer> {
-  if (isBlobEnabled()) {
+  const token = getBlobToken();
+  if (token) {
     const pathname = `private/${folder}/${fileKey}`;
-    const result = await get(pathname, { access: "private" });
+    const result = await get(pathname, { access: "private", token });
     if (!result || result.statusCode !== 200 || !result.stream) {
       throw new Error("Blob not found");
     }
@@ -95,5 +116,6 @@ export async function readPrivateFile(
 }
 
 export async function getUploadedBlobStream(pathname: string) {
-  return get(pathname, { access: "private" });
+  const token = getBlobToken();
+  return get(pathname, { access: "private", token });
 }

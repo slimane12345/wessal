@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getCurrentUser } from "@/lib/auth";
-import { isBlobEnabled } from "@/lib/storage";
+import { getBlobToken, isBlobEnabled } from "@/lib/storage";
 
 export async function GET() {
   return NextResponse.json({ blobEnabled: isBlobEnabled() });
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!isBlobEnabled()) {
+  const token = getBlobToken();
+  if (!token) {
     return NextResponse.json(
       { error: "BLOB_NOT_CONFIGURED" },
       { status: 503 }
@@ -21,6 +22,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const jsonResponse = await handleUpload({
       body,
       request,
+      token,
       onBeforeGenerateToken: async (pathname) => {
         const user = await getCurrentUser();
         if (!user) {

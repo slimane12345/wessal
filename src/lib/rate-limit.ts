@@ -44,7 +44,10 @@ export function isValidEmail(email: string): boolean {
 export function isSafeUrl(url: string, allowRelativeUpload = false): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
-  if (allowRelativeUpload && trimmed.startsWith("/uploads/")) {
+  if (
+    allowRelativeUpload &&
+    (trimmed.startsWith("/uploads/") || trimmed.startsWith("/api/blob/uploads/"))
+  ) {
     return !trimmed.includes("..");
   }
   try {

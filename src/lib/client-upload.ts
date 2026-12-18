@@ -12,15 +12,14 @@ export async function uploadPublicAsset(
       if (blobEnabled) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file.mp4";
         const blob = await upload(`uploads/${category}/${Date.now()}-${safeName}`, file, {
-          access: "public",
+          access: "private",
           handleUploadUrl: "/api/upload/blob",
         });
-        return { url: blob.url };
+        return { url: `/api/blob/${blob.pathname}` };
       }
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Direct cloud upload failed";
-    // If file is large (>4MB), falling back to serverless API would hit 413 anyway
     if (file.size > 4 * 1024 * 1024) {
       return { url: null, error: msg };
     }
@@ -41,7 +40,7 @@ export async function uploadPublicAsset(
         return {
           url: null,
           error:
-            "حجم الملف أكبر من حد الخادم (4.5MB). يرجى تفعيل Vercel Blob في إعدادات Storage بـ Vercel لرفع فيديوهات حتى 100MB.",
+            "حجم الملف أكبر من حد الخادم (4.5MB). يرجى عمل Redeploy في Vercel لتفعيل Vercel Blob.",
         };
       }
       const d = await res.json().catch(() => ({}));

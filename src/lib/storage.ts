@@ -1,4 +1,4 @@
-import { put, list } from "@vercel/blob";
+import { put, get } from "@vercel/blob";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
@@ -8,10 +8,9 @@ export function isBlobEnabled(): boolean {
 
 export function isTrustedUploadUrl(url: string, localPrefix: string): boolean {
   const trimmed = url.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith(localPrefix) && !trimmed.includes("..")) {
-    return true;
-  }
+  if (!trimmed || trimmed.includes("..")) return false;
+  if (trimmed.startsWith(localPrefix)) return true;
+  if (trimmed.startsWith(`/api/blob${localPrefix}`)) return true;
   try {
     const parsed = new URL(trimmed);
     return (
@@ -30,12 +29,13 @@ export async function savePublicFile(
   contentType: string
 ): Promise<string> {
   if (isBlobEnabled()) {
-    const blob = await put(`uploads/${category}/${fileName}`, buffer, {
-      access: "public",
+    const pathname = `uploads/${category}/${fileName}`;
+    const blob = await put(pathname, buffer, {
+      access: "private",
       contentType,
       addRandomSuffix: false,
     });
-    return blob.url;
+    return `/api/blob/${blob.pathname}`;
   }
 
   if (process.env.VERCEL === "1") {
@@ -58,7 +58,7 @@ export async function savePrivateFile(
 ): Promise<void> {
   if (isBlobEnabled()) {
     await put(`private/${folder}/${fileKey}`, buffer, {
-      access: "public",
+      access: "private",
       contentType,
       addRandomSuffix: false,
     });
@@ -82,18 +82,18 @@ export async function readPrivateFile(
 ): Promise<Buffer> {
   if (isBlobEnabled()) {
     const pathname = `private/${folder}/${fileKey}`;
-    const result = await list({ prefix: pathname, limit: 1 });
-    const match = result.blobs.find((b) => b.pathname === pathname) || result.blobs[0];
-    if (!match) {
+    const result = await get(pathname, { access: "private" });
+    if (!result || result.statusCode !== 200 || !result.stream) {
       throw new Error("Blob not found");
     }
-    const res = await fetch(match.url, { cache: "no-store" });
-    if (!res.ok) {
-      throw new Error("Failed to fetch blob");
-    }
+    const res = new Response(result.stream);
     return Buffer.from(await res.arrayBuffer());
   }
 
   const filePath = path.join(process.cwd(), "private_uploads", folder, fileKey);
   return readFile(filePath);
+}
+
+export async function getUploadedBlobStream(pathname: string) {
+  return get(pathname, { access: "private" });
 }

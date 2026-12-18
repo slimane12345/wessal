@@ -1,4 +1,4 @@
-import { upload } from "@vercel/blob/client";
+import { upload, uploadPresigned } from "@vercel/blob/client";
 
 export async function uploadPublicAsset(
   file: File,
@@ -8,13 +8,20 @@ export async function uploadPublicAsset(
   try {
     const check = await fetch("/api/upload/blob", { cache: "no-store" });
     if (check.ok) {
-      const { blobEnabled } = await check.json();
+      const { blobEnabled, mode } = await check.json();
       if (blobEnabled) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file.mp4";
-        const blob = await upload(`uploads/${category}/${Date.now()}-${safeName}`, file, {
-          access: "private",
-          handleUploadUrl: "/api/upload/blob",
-        });
+        const pathname = `uploads/${category}/${Date.now()}-${safeName}`;
+        const blob =
+          mode === "presigned"
+            ? await uploadPresigned(pathname, file, {
+                access: "private",
+                handleUploadUrl: "/api/upload/blob",
+              })
+            : await upload(pathname, file, {
+                access: "private",
+                handleUploadUrl: "/api/upload/blob",
+              });
         return { url: `/api/blob/${blob.pathname}` };
       }
     }

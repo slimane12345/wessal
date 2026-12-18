@@ -14,3 +14,39 @@ body {
 html[lang="fr"] body {
   font-family: var(--font-jakarta), var(--font-cairo), system-ui, sans-serif;
 }
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #wessal-printable-invoice,
+  #wessal-printable-invoice * {
+    visibility: visible !important;
+  }
+
+  #wessal-printable-invoice {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}

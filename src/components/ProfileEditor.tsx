@@ -1,0 +1,558 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Save,
+  Upload,
+  Plus,
+  Trash2,
+  ExternalLink,
+  Play,
+  User as UserIcon,
+} from "lucide-react";
+import { useLang } from "@/components/LanguageProvider";
+import { AuthUser } from "@/components/AuthProvider";
+import { MOROCCAN_CITIES, NICHES } from "@/lib/constants";
+import CreatorVerificationCard from "@/components/CreatorVerificationCard";
+import BrandVerificationCard from "@/components/BrandVerificationCard";
+
+interface PortfolioItem {
+  title: string;
+  platform: string;
+  views: string;
+  mediaUrl?: string;
+}
+
+interface ProfileEditorProps {
+  user: AuthUser;
+  onSaved: (message: string) => Promise<void> | void;
+}
+
+export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
+  const { lang, t } = useLang();
+  const cp = user.creatorProfile;
+
+  const parsePortfolio = (): PortfolioItem[] => {
+    try {
+      const parsed = JSON.parse(cp?.portfolioJson || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  // Account fields
+  const [name, setName] = useState(user.name || "");
+  const [companyName, setCompanyName] = useState(user.companyName || "");
+  const [city, setCity] = useState(user.city || MOROCCAN_CITIES[0]);
+  const [phone, setPhone] = useState(user.phone || "");
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || "");
+  const [bankName, setBankName] = useState(user.bankName || "");
+  const [rib, setRib] = useState(user.rib || "");
+
+  // Creator fields
+  const [bioAr, setBioAr] = useState(cp?.bioAr || "");
+  const [bioFr, setBioFr] = useState(cp?.bioFr || "");
+  const [niche, setNiche] = useState(cp?.niche || NICHES[0].id);
+  const [creatorType, setCreatorType] = useState(cp?.creatorType || "UGC");
+  const [followersCount, setFollowersCount] = useState(String(cp?.followersCount ?? 0));
+  const [engagementRate, setEngagementRate] = useState(String(cp?.engagementRate ?? 4.5));
+  const [instagramUrl, setInstagramUrl] = useState(cp?.instagramUrl || "");
+  const [tiktokUrl, setTiktokUrl] = useState(cp?.tiktokUrl || "");
+  const [youtubeUrl, setYoutubeUrl] = useState(cp?.youtubeUrl || "");
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>(parsePortfolio);
+
+  // New portfolio item form
+  const [newTitle, setNewTitle] = useState("");
+  const [newPlatform, setNewPlatform] = useState("TikTok");
+  const [newViews, setNewViews] = useState("15K");
+  const [newMediaUrl, setNewMediaUrl] = useState("");
+
+  // Loading states
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const uploadAsset = async (
+    file: File,
+    category: "avatars" | "deliverables"
+  ): Promise<string | null> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("category", category);
+
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      alert(d.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement"));
+      return null;
+    }
+    const data = await res.json();
+    return data.url || null;
+  };
+
+  const handleAddPortfolio = () => {
+    if (!newTitle.trim()) return;
+    setPortfolio((prev) => [
+      ...prev,
+      {
+        title: newTitle.trim(),
+        platform: newPlatform,
+        views: newViews.trim() || "0",
+        ...(newMediaUrl.trim() ? { mediaUrl: newMediaUrl.trim() } : {}),
+      },
+    ]);
+    setNewTitle("");
+    setNewViews("15K");
+    setNewMediaUrl("");
+  };
+
+  const handleRemovePortfolio = (index: number) => {
+    setPortfolio((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          companyName,
+          city,
+          phone,
+          avatarUrl,
+          bankName,
+          rib,
+          ...(user.role === "CREATOR"
+            ? {
+                bioAr,
+                bioFr,
+                niche,
+                creatorType,
+                followersCount: Number(followersCount) || 0,
+                engagementRate: Number(engagementRate) || 0,
+                instagramUrl,
+                tiktokUrl,
+                youtubeUrl,
+                portfolio,
+              }
+            : {}),
+        }),
+      });
+      if (res.ok) {
+        await onSaved(t.dashboard.profileSaved);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || "Failed to save profile");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 space-y-6">
+      {user.role === "CREATOR" && (
+        <CreatorVerificationCard onSubmitted={(msg) => onSaved(msg)} />
+      )}
+      {user.role === "BRAND" && (
+        <BrandVerificationCard onSubmitted={(msg) => onSaved(msg)} />
+      )}
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Header & Public Profile Link */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
+        <div className="flex items-center gap-4">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={name}
+              className="h-16 w-16 rounded-2xl border border-slate-200 object-cover"
+            />
+          ) : (
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-xl font-extrabold text-white">
+              {name ? name.slice(0, 2).toUpperCase() : <UserIcon className="h-7 w-7" />}
+            </div>
+          )}
+          <div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">
+              <Upload className="h-3.5 w-3.5" />
+              {avatarUploading ? t.dashboard.uploading : t.dashboard.uploadAvatar}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={avatarUploading}
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setAvatarUploading(true);
+                  const url = await uploadAsset(file, "avatars");
+                  if (url) setAvatarUrl(url);
+                  setAvatarUploading(false);
+                }}
+              />
+            </label>
+            <p className="mt-1 text-[11px] text-slate-400">JPG, PNG, WEBP (max 5 MB)</p>
+          </div>
+        </div>
+
+        {user.role === "CREATOR" && cp && (
+          <Link
+            href={`/creators/${cp.id}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            {t.dashboard.viewPublicProfile}
+          </Link>
+        )}
+      </div>
+
+      {/* Basic Info */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 className="text-base font-extrabold text-slate-900">
+          {lang === "ar" ? "المعلومات الأساسية" : "Informations générales"}
+        </h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">{t.auth.fullName}</label>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+            />
+          </div>
+
+          {user.role === "BRAND" && (
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {t.auth.companyName}
+              </label>
+              <input
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">{t.auth.city}</label>
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+            >
+              {MOROCCAN_CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">{t.auth.phone}</label>
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+212 6..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+            />
+          </div>
+
+          {user.role === "CREATOR" && (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.dashboard.bankName}
+                </label>
+                <input
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  placeholder="CIH Bank / Attijariwafa"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.dashboard.ribLabel}
+                </label>
+                <input
+                  value={rib}
+                  onChange={(e) => setRib(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Creator Specific Info */}
+      {user.role === "CREATOR" && cp && (
+        <>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {lang === "ar" ? "تفاصيل صانع المحتوى" : "Détails du créateur"}
+            </h3>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.dashboard.bioArLabel}
+                </label>
+                <textarea
+                  rows={3}
+                  value={bioAr}
+                  onChange={(e) => setBioAr(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.dashboard.bioFrLabel}
+                </label>
+                <textarea
+                  rows={3}
+                  value={bioFr}
+                  onChange={(e) => setBioFr(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.campaigns.niche}
+                </label>
+                <select
+                  value={niche}
+                  onChange={(e) => setNiche(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                >
+                  {NICHES.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n[lang]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "النوع" : "Catégorie"}
+                </label>
+                <select
+                  value={creatorType}
+                  onChange={(e) => setCreatorType(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                >
+                  <option value="UGC">{t.creators.typeUgc}</option>
+                  <option value="MICRO_INFLUENCER">{t.creators.typeMicro}</option>
+                  <option value="BOTH">{t.creators.typeBoth}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "عدد المتابعين" : "Nombre d'abonnés"}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={followersCount}
+                  onChange={(e) => setFollowersCount(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {t.creators.engagement} (%)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={100}
+                  value={engagementRate}
+                  onChange={(e) => setEngagementRate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <h4 className="mt-6 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+              {t.dashboard.socialLinks}
+            </h4>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <input
+                value={instagramUrl}
+                onChange={(e) => setInstagramUrl(e.target.value)}
+                placeholder="https://instagram.com/..."
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                value={tiktokUrl}
+                onChange={(e) => setTiktokUrl(e.target.value)}
+                placeholder="https://tiktok.com/@..."
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://youtube.com/@..."
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Portfolio Manager */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {t.dashboard.portfolioManager}
+            </h3>
+
+            {/* Existing items */}
+            <div className="mt-4 space-y-2.5">
+              {portfolio.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  {lang === "ar"
+                    ? "لم تضف أي أعمال سابقة بعد."
+                    : "Aucune réalisation ajoutée pour le moment."}
+                </p>
+              ) : (
+                portfolio.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-emerald-400">
+                        <Play className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold text-slate-900">
+                          {item.title}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span>{item.platform}</span>
+                          <span>•</span>
+                          <span className="font-bold text-emerald-700">{item.views}</span>
+                          {item.mediaUrl && (
+                            <a
+                              href={item.mediaUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-0.5 font-bold text-indigo-600 underline"
+                            >
+                              {lang === "ar" ? "معاينة" : "Voir"}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePortfolio(idx)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Add new portfolio item */}
+            <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder={t.dashboard.portfolioTitle}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:col-span-2"
+                />
+                <select
+                  value={newPlatform}
+                  onChange={(e) => setNewPlatform(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                >
+                  <option value="TikTok">TikTok</option>
+                  <option value="Instagram Reels">Instagram Reels</option>
+                  <option value="UGC Ad">UGC Ad</option>
+                  <option value="YouTube">YouTube</option>
+                </select>
+                <input
+                  value={newViews}
+                  onChange={(e) => setNewViews(e.target.value)}
+                  placeholder={t.dashboard.portfolioViews}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  value={newMediaUrl}
+                  onChange={(e) => setNewMediaUrl(e.target.value)}
+                  placeholder={t.dashboard.portfolioMedia}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:col-span-2"
+                />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100">
+                  <Upload className="h-3.5 w-3.5" />
+                  {mediaUploading
+                    ? t.dashboard.uploading
+                    : lang === "ar"
+                    ? "رفع فيديو/صورة للعمل"
+                    : "Téléverser vidéo/image"}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp"
+                    disabled={mediaUploading}
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setMediaUploading(true);
+                      const url = await uploadAsset(file, "deliverables");
+                      if (url) setNewMediaUrl(url);
+                      setMediaUploading(false);
+                    }}
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleAddPortfolio}
+                  disabled={!newTitle.trim() || mediaUploading}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t.dashboard.addPortfolioItem}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Save Button */}
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving || avatarUploading || mediaUploading}
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+        >
+          <Save className="h-4 w-4" />
+          {saving ? t.dashboard.savingProfile : t.dashboard.saveProfile}
+        </button>
+      </div>
+    </form>
+    </div>
+  );
+}

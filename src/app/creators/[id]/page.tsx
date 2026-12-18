@@ -1,0 +1,445 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  BadgeCheck,
+  MapPin,
+  Star,
+  Users,
+  Clock,
+  RefreshCw,
+  ShieldCheck,
+  Play,
+  X,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import { useLang } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/AuthProvider";
+import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
+
+interface ServicePkg {
+  id: string;
+  titleAr: string;
+  titleFr: string;
+  descriptionAr: string;
+  descriptionFr: string;
+  platform: string;
+  deliveryDays: number;
+  revisions: number;
+  price: number;
+}
+
+interface CreatorDetail {
+  id: string;
+  handle: string;
+  bioAr: string;
+  bioFr: string;
+  niche: string;
+  creatorType: string;
+  followersCount: number;
+  engagementRate: number;
+  portfolioJson: string;
+  rating: number;
+  reviewsCount: number;
+  completedOrders: number;
+  user: {
+    id: string;
+    name: string;
+    city: string | null;
+    avatarUrl?: string | null;
+    isVerified: boolean;
+    reviewsReceived: Array<{
+      id: string;
+      rating: number;
+      comment: string;
+      createdAt: string;
+      brand: { name: string; companyName: string | null };
+    }>;
+  };
+  packages: ServicePkg[];
+}
+
+export default function CreatorProfilePage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { lang, t } = useLang();
+  const { user, refreshUser } = useAuth();
+
+  const [creator, setCreator] = useState<CreatorDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedPkg, setSelectedPkg] = useState<ServicePkg | null>(null);
+  const [brief, setBrief] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/creators/${id}`)
+      .then((r) => r.json())
+      .then((d) => setCreator(d.creator || null))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const handleBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPkg) return;
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packageId: selectedPkg.id, brief }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.error === "INSUFFICIENT_BALANCE") {
+          setError(t.creators.insufficientBalance);
+        } else {
+          setError(data.error || "Booking failed");
+        }
+        return;
+      }
+      await refreshUser();
+      setSuccess(
+        lang === "ar"
+          ? "تم حجز الخدمة بنجاح والمبلغ محمي في الضمان (Escrow)! جاري التوجيه..."
+          : "Commande confirmée et montant sécurisé en Escrow ! Redirection..."
+      );
+      setTimeout(() => router.push("/dashboard"), 1200);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="mx-auto max-w-5xl px-4 py-16 text-center text-slate-500">Loading...</div>;
+  }
+
+  if (!creator) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
+        <p className="text-slate-600">Creator not found.</p>
+        <Link href="/creators" className="mt-4 inline-block font-bold text-emerald-600">
+          ← {t.nav.creators}
+        </Link>
+      </div>
+    );
+  }
+
+  let portfolio: Array<{ title: string; platform: string; views: string; mediaUrl?: string }> = [];
+  try {
+    portfolio = JSON.parse(creator.portfolioJson || "[]");
+  } catch {
+    portfolio = [];
+  }
+
+  const nicheLabel = NICHES.find((n) => n.id === creator.niche)?.[lang] || creator.niche;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* Top Profile Banner */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-4">
+            {creator.user.avatarUrl ? (
+              <img
+                src={creator.user.avatarUrl}
+                alt={creator.user.name}
+                className="h-20 w-20 shrink-0 rounded-3xl border border-slate-200 object-cover shadow"
+              />
+            ) : (
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-2xl font-extrabold text-white shadow">
+                {creator.user.name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-extrabold text-slate-900">{creator.user.name}</h1>
+                {creator.user.isVerified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                    <BadgeCheck className="h-4 w-4" />
+                    {t.featured.verified}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-medium text-slate-500">@{creator.handle}</p>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+                <span className="rounded-full bg-slate-100 px-3 py-1">{nicheLabel}</span>
+                {creator.user.city && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {creator.user.city}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Metrics */}
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl bg-slate-50 p-3.5">
+              <div className="flex items-center justify-center gap-1 text-lg font-extrabold text-slate-900">
+                <Users className="h-4 w-4 text-emerald-600" />
+                {formatFollowers(creator.followersCount)}
+              </div>
+              <div className="text-[11px] font-medium text-slate-500">{t.featured.followers}</div>
+            </div>
+            <div className="rounded-2xl bg-slate-50 p-3.5">
+              <div className="text-lg font-extrabold text-emerald-700">{creator.engagementRate}%</div>
+              <div className="text-[11px] font-medium text-slate-500">{t.creators.engagement}</div>
+            </div>
+            <div className="rounded-2xl bg-amber-50 p-3.5">
+              <div className="flex items-center justify-center gap-1 text-lg font-extrabold text-amber-700">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                {creator.rating.toFixed(1)}
+              </div>
+              <div className="text-[11px] font-medium text-amber-800">
+                {creator.completedOrders} {t.creators.completedOrders}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-6 text-sm leading-relaxed text-slate-700 sm:text-base">
+          {lang === "ar" ? creator.bioAr : creator.bioFr}
+        </p>
+      </div>
+
+      {/* Packages Section */}
+      <div className="mt-10">
+        <h2 className="text-xl font-extrabold text-slate-900">{t.creators.packages}</h2>
+        <div className="mt-4 grid gap-6 md:grid-cols-3">
+          {creator.packages.map((pkg) => {
+            const platformLabel =
+              CONTENT_TYPES.find((c) => c.id === pkg.platform)?.[lang] || pkg.platform;
+            return (
+              <div
+                key={pkg.id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-emerald-400"
+              >
+                <div>
+                  <span className="inline-block rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                    {platformLabel}
+                  </span>
+                  <h3 className="mt-3 text-lg font-bold text-slate-900">
+                    {lang === "ar" ? pkg.titleAr : pkg.titleFr}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {lang === "ar" ? pkg.descriptionAr : pkg.descriptionFr}
+                  </p>
+                  <div className="mt-4 flex items-center gap-4 text-xs font-semibold text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      {pkg.deliveryDays} {t.creators.deliveryDays}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {pkg.revisions} {t.creators.revisions}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-slate-100 pt-4">
+                  <div className="mb-3 flex items-baseline justify-between">
+                    <span className="text-2xl font-extrabold text-slate-900">
+                      {formatMAD(pkg.price, lang)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Escrow
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (!user) {
+                        router.push("/auth?mode=login");
+                        return;
+                      }
+                      if (user.role !== "BRAND") {
+                        alert(
+                          lang === "ar"
+                            ? "سجل الدخول بحساب براند باش تقدر تحجز باقة."
+                            : "Connectez-vous avec un compte Marque pour réserver."
+                        );
+                        return;
+                      }
+                      setError("");
+                      setSuccess("");
+                      setSelectedPkg(pkg);
+                    }}
+                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    {t.creators.bookNow}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Portfolio & Reviews */}
+      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+        {/* Portfolio */}
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900">{t.creators.portfolio}</h2>
+          <div className="mt-4 space-y-3">
+            {portfolio.map((item, i) => (
+              <div
+                key={i}
+                className="rounded-2xl border border-slate-200 bg-white p-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                      <Play className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-900">{item.title}</div>
+                      <div className="text-xs text-slate-500">{item.platform}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.mediaUrl && (
+                      <a
+                        href={item.mediaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        {lang === "ar" ? "مشاهدة" : "Voir"}
+                      </a>
+                    )}
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+                      {item.views} {lang === "ar" ? "مشاهدة" : "vues"}
+                    </span>
+                  </div>
+                </div>
+                {item.mediaUrl && /\.(mp4|webm|mov)$/i.test(item.mediaUrl) && (
+                  <video
+                    src={item.mediaUrl}
+                    controls
+                    className="mt-3 max-h-56 w-full rounded-xl bg-black"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Reviews */}
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900">{t.creators.reviews}</h2>
+          <div className="mt-4 space-y-3">
+            {creator.user.reviewsReceived.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                {lang === "ar" ? "لا توجد تقييمات بعد." : "Aucun avis pour le moment."}
+              </div>
+            ) : (
+              creator.user.reviewsReceived.map((rev) => (
+                <div key={rev.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">
+                      {rev.brand.companyName || rev.brand.name}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs font-bold text-amber-600">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {rev.rating}/5
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm text-slate-600">{rev.comment}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Booking Escrow Modal */}
+      {selectedPkg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h3 className="text-lg font-extrabold text-slate-900">{t.creators.orderModalTitle}</h3>
+              <button
+                onClick={() => setSelectedPkg(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleBook} className="mt-4 space-y-4">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <div className="text-sm font-bold text-slate-900">
+                  {lang === "ar" ? selectedPkg.titleAr : selectedPkg.titleFr}
+                </div>
+                <div className="mt-2 flex items-center justify-between text-sm">
+                  <span className="text-slate-600">{t.creators.totalToLock}:</span>
+                  <span className="text-lg font-extrabold text-emerald-700">
+                    {formatMAD(selectedPkg.price, lang)}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                  <span>{t.dashboard.availableBalance}:</span>
+                  <span className="font-bold text-slate-800">
+                    {formatMAD(user?.walletBalance || 0, lang)}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-bold text-slate-700">
+                  {t.creators.briefLabel}
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={brief}
+                  onChange={(e) => setBrief(e.target.value)}
+                  placeholder={t.creators.briefPlaceholder}
+                  className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{t.creators.commissionNote}</span>
+              </div>
+
+              {error && (
+                <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs font-bold text-rose-700">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {success && (
+                <div className="flex items-center gap-2 rounded-xl bg-emerald-100 p-3 text-xs font-bold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{success}</span>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {submitting ? "..." : t.creators.confirmOrder}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

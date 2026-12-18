@@ -1,0 +1,129 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { isSafeUrl } from "@/lib/rate-limit";
+
+interface PortfolioItemInput {
+  title?: unknown;
+  platform?: unknown;
+  views?: unknown;
+  mediaUrl?: unknown;
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+
+    const name = typeof body.name === "string" ? body.name.trim() : user.name;
+    if (!name) {
+      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    }
+
+    const avatarUrl =
+      typeof body.avatarUrl === "string" &&
+      (body.avatarUrl === "" || body.avatarUrl.startsWith("/uploads/avatars/"))
+        ? body.avatarUrl || null
+        : user.avatarUrl;
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        name,
+        phone: typeof body.phone === "string" ? body.phone.trim() || null : user.phone,
+        city: typeof body.city === "string" ? body.city.trim() || null : user.city,
+        companyName:
+          user.role === "BRAND" && typeof body.companyName === "string"
+            ? body.companyName.trim() || null
+            : user.companyName,
+        avatarUrl,
+        bankName:
+          typeof body.bankName === "string" ? body.bankName.trim() || null : user.bankName,
+        rib: typeof body.rib === "string" ? body.rib.trim() || null : user.rib,
+      },
+    });
+
+    if (user.role === "CREATOR" && user.creatorProfile) {
+      let portfolioJson = user.creatorProfile.portfolioJson;
+      if (Array.isArray(body.portfolio)) {
+        const sanitized = (body.portfolio as PortfolioItemInput[])
+          .map((item) => ({
+            title: typeof item.title === "string" ? item.title.trim() : "",
+            platform: typeof item.platform === "string" ? item.platform.trim() : "TikTok",
+            views: typeof item.views === "string" ? item.views.trim() : "0",
+            ...(typeof item.mediaUrl === "string" &&
+            item.mediaUrl.trim() &&
+            isSafeUrl(item.mediaUrl, true)
+              ? { mediaUrl: item.mediaUrl.trim() }
+              : {}),
+          }))
+          .filter((item) => item.title.length > 0)
+          .slice(0, 12);
+        portfolioJson = JSON.stringify(sanitized);
+      }
+
+      const followersCount =
+        body.followersCount !== undefined
+          ? Math.max(0, Math.round(Number(body.followersCount) || 0))
+          : user.creatorProfile.followersCount;
+
+      const engagementRate =
+        body.engagementRate !== undefined
+          ? Math.min(100, Math.max(0, Number(body.engagementRate) || 0))
+          : user.creatorProfile.engagementRate;
+
+      const creatorType = ["UGC", "MICRO_INFLUENCER", "BOTH"].includes(body.creatorType)
+        ? body.creatorType
+        : user.creatorProfile.creatorType;
+
+      await prisma.creatorProfile.update({
+        where: { userId: user.id },
+        data: {
+          bioAr:
+            typeof body.bioAr === "string"
+              ? body.bioAr.trim()
+              : user.creatorProfile.bioAr,
+          bioFr:
+            typeof body.bioFr === "string"
+              ? body.bioFr.trim()
+              : user.creatorProfile.bioFr,
+          niche:
+            typeof body.niche === "string" && body.niche.trim()
+              ? body.niche.trim()
+              : user.creatorProfile.niche,
+          creatorType,
+          followersCount,
+          engagementRate,
+          instagramUrl:
+            typeof body.instagramUrl === "string"
+              ? body.instagramUrl.trim() && isSafeUrl(body.instagramUrl)
+                ? body.instagramUrl.trim()
+                : null
+              : user.creatorProfile.instagramUrl,
+          tiktokUrl:
+            typeof body.tiktokUrl === "string"
+              ? body.tiktokUrl.trim() && isSafeUrl(body.tiktokUrl)
+                ? body.tiktokUrl.trim()
+                : null
+              : user.creatorProfile.tiktokUrl,
+          youtubeUrl:
+            typeof body.youtubeUrl === "string"
+              ? body.youtubeUrl.trim() && isSafeUrl(body.youtubeUrl)
+                ? body.youtubeUrl.trim()
+                : null
+              : user.creatorProfile.youtubeUrl,
+          portfolioJson,
+        },
+      });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("PATCH profile error:", err);
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+  }
+}

@@ -33,6 +33,7 @@ export interface AuthUser {
     rating: number;
     reviewsCount: number;
     completedOrders: number;
+    featured?: boolean;
     packages: Array<{
       id: string;
       titleAr: string;

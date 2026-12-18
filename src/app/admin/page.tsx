@@ -26,6 +26,7 @@ import {
   MessageSquare,
   RotateCcw,
   Building2,
+  Star,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
@@ -94,6 +95,7 @@ interface AdminData {
     followersCount: number;
     engagementRate: number;
     completedOrders: number;
+    featured?: boolean;
     instagramUrl?: string | null;
     tiktokUrl?: string | null;
     youtubeUrl?: string | null;
@@ -509,6 +511,12 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center gap-1.5 font-extrabold text-slate-900">
                   <span>{c.user.name}</span>
                   {c.user.isVerified && <BadgeCheck className="h-4 w-4 text-emerald-600" />}
+                  {c.featured && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                      {lang === "ar" ? "مميز بالرئيسية" : "En vedette"}
+                    </span>
+                  )}
                   {c.verificationStatus === "PENDING" && (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
                       {lang === "ar" ? "طلب توثيق معلق" : "Vérification en attente"}
@@ -537,6 +545,38 @@ export default function AdminPage() {
                 >
                   <Eye className="h-3.5 w-3.5" />
                   {lang === "ar" ? "مراجعة الملف" : "Examiner"}
+                </button>
+                <button
+                  onClick={() =>
+                    adminPatch(
+                      { action: "TOGGLE_FEATURED", creatorProfileId: c.id },
+                      c.featured
+                        ? lang === "ar"
+                          ? "تم إزالة المؤثر من الصفحة الرئيسية."
+                          : "Retiré de la page d'accueil."
+                        : lang === "ar"
+                        ? "⭐ تم تمييز المؤثر في الصفحة الرئيسية!"
+                        : "⭐ Créateur mis en avant sur l'accueil !"
+                    )
+                  }
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    c.featured
+                      ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                  }`}
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${
+                      c.featured ? "fill-amber-500 text-amber-500" : "text-slate-400"
+                    }`}
+                  />
+                  {c.featured
+                    ? lang === "ar"
+                      ? "إلغاء التمييز"
+                      : "Retirer"
+                    : lang === "ar"
+                    ? "تمييز بالرئيسية"
+                    : "Mettre en avant"}
                 </button>
                 <button
                   onClick={() =>

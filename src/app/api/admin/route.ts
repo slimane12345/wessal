@@ -232,11 +232,56 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "TOGGLE_FEATURED") {
+      const profile = await prisma.creatorProfile.findUnique({
+        where: { id: body.creatorProfileId },
+      });
+      if (!profile) {
+        return NextResponse.json({ error: "Creator profile not found" }, { status: 404 });
+      }
+      const nextFeatured = !profile.featured;
+      await prisma.creatorProfile.update({
+        where: { id: profile.id },
+        data: { featured: nextFeatured },
+      });
+      if (nextFeatured) {
+        await createNotification({
+          userId: profile.userId,
+          type: "SYSTEM",
+          titleAr: "⭐ مبروك! تم تمييز حسابك في الصفحة الرئيسية",
+          titleFr: "⭐ Félicitations ! Votre profil est mis en avant",
+          bodyAr: "حسابك يظهر الآن بأولوية في الصفحة الرئيسية وأعلى قائمة المؤثرين على وصال.",
+          bodyFr: "Votre profil apparaît désormais en priorité sur la page d'accueil de Wessal.",
+          link: "/dashboard",
+        });
+      }
+      return NextResponse.json({ ok: true, featured: nextFeatured });
+    }
+
     if (action === "TOGGLE_VERIFY") {
-      const targetUser = await prisma.user.findUnique({ where: { id: body.userId } });
+      const targetUser = await prisma.user.findUnique({
+        where: { id: body.userId },
+        include: { creatorProfile: true },
+      });
       if (!targetUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
       const nextVerified = !targetUser.isVerified;
+      let autoFeature = false;
+      if (nextVerified && targetUser.creatorProfile && !targetUser.creatorProfile.featured) {
+        try {
+          const parsed = JSON.parse(targetUser.creatorProfile.portfolioJson || "[]");
+          const mediaCount = Array.isArray(parsed)
+            ? parsed.filter((i: { mediaUrl?: string }) => typeof i?.mediaUrl === "string" && i.mediaUrl.trim().length > 0).length
+            : 0;
+          if (mediaCount >= 2) {
+            const featuredCount = await prisma.creatorProfile.count({ where: { featured: true } });
+            if (featuredCount < 50) autoFeature = true;
+          }
+        } catch {
+          // ignore invalid JSON
+        }
+      }
+
       await prisma.$transaction([
         prisma.user.update({
           where: { id: body.userId },
@@ -247,10 +292,11 @@ export async function PATCH(req: Request) {
           data: {
             verificationStatus: nextVerified ? "APPROVED" : "NONE",
             verifiedAt: nextVerified ? new Date() : null,
+            ...(autoFeature ? { featured: true } : {}),
           },
         }),
       ]);
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, autoFeatured: autoFeature });
     }
 
     if (action === "REVIEW_VERIFICATION") {
@@ -265,6 +311,22 @@ export async function PATCH(req: Request) {
       const approve = body.decision === "APPROVE";
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
 
+      let autoFeature = false;
+      if (approve && !profile.featured) {
+        try {
+          const parsed = JSON.parse(profile.portfolioJson || "[]");
+          const mediaCount = Array.isArray(parsed)
+            ? parsed.filter((i: { mediaUrl?: string }) => typeof i?.mediaUrl === "string" && i.mediaUrl.trim().length > 0).length
+            : 0;
+          if (mediaCount >= 2) {
+            const featuredCount = await prisma.creatorProfile.count({ where: { featured: true } });
+            if (featuredCount < 50) autoFeature = true;
+          }
+        } catch {
+          // ignore invalid JSON
+        }
+      }
+
       await prisma.$transaction([
         prisma.user.update({
           where: { id: profile.userId },
@@ -276,6 +338,7 @@ export async function PATCH(req: Request) {
             verificationStatus: approve ? "APPROVED" : "REJECTED",
             verificationNote: approve ? null : reason || "Documents incomplete or unclear",
             verifiedAt: approve ? new Date() : null,
+            ...(autoFeature ? { featured: true } : {}),
           },
         }),
       ]);
@@ -283,20 +346,30 @@ export async function PATCH(req: Request) {
       await createNotification({
         userId: profile.userId,
         type: "SYSTEM",
-        titleAr: approve ? "مبروك! تم توثيق حسابك على وصال" : "تحديث حول طلب توثيق حسابك",
+        titleAr: approve
+          ? autoFeature
+            ? "⭐ مبروك! تم توثيق وتمييز حسابك في الصفحة الرئيسية"
+            : "مبروك! تم توثيق حسابك على وصال"
+          : "تحديث حول طلب توثيق حسابك",
         titleFr: approve
-          ? "Félicitations ! Votre compte est vérifié"
+          ? autoFeature
+            ? "⭐ Félicitations ! Compte vérifié et mis en avant"
+            : "Félicitations ! Votre compte est vérifié"
           : "Mise à jour sur votre demande de vérification",
         bodyAr: approve
-          ? "تمت مراجعة وثائقك وتفعيل شارة التوثيق على بروفايلك."
+          ? autoFeature
+            ? "تم تفعيل شارة التوثيق + أولوية الظهور في الصفحة الرئيسية ضمن أوائل صناع المحتوى المؤسسين!"
+            : "تمت مراجعة وثائقك وتفعيل شارة التوثيق على بروفايلك. أضف فيديوهين في البورتفوليو لتحصل على أولوية الظهور في الصفحة الرئيسية!"
           : `لم يتم قبول الطلب حالياً. السبب: ${reason || "يرجى التأكد من وضوح البطاقة الوطنية وروابط حساباتك وإعادة الإرسال."}`,
         bodyFr: approve
-          ? "Votre dossier a été validé et le badge vérifié est actif sur votre profil."
+          ? autoFeature
+            ? "Votre badge vérifié et votre mise en avant sur la page d'accueil sont désormais actifs !"
+            : "Votre dossier a été validé. Ajoutez au moins 2 vidéos à votre portfolio pour obtenir la mise en avant sur la page d'accueil !"
           : `Demande refusée. Motif : ${reason || "Veuillez vérifier la clarté de votre CIN et vos liens sociaux puis réessayer."}`,
         link: "/dashboard",
       });
 
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, autoFeatured: autoFeature });
     }
 
     if (action === "REVIEW_BRAND_VERIFICATION") {

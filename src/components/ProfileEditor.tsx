@@ -414,6 +414,20 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
               {t.dashboard.portfolioManager}
             </h3>
 
+            {user.creatorProfile?.featured ? (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                {lang === "ar"
+                  ? "⭐ مبروك! حسابك مميّز حالياً ويظهر بأولوية في الصفحة الرئيسية وأعلى قائمة المؤثرين."
+                  : "⭐ Félicitations ! Votre profil est mis en avant en priorité sur la page d'accueil."}
+              </div>
+            ) : (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                {lang === "ar"
+                  ? "🌟 ميزة صناع المحتوى المؤسسين: وثّق حسابك وأضف فيديوهين على الأقل في البورتفوليو لتحصل تلقائياً على أولوية الظهور في الصفحة الرئيسية (لأول 50 صانع محتوى)."
+                  : "🌟 Avantage Créateurs Fondateurs : faites vérifier votre compte et ajoutez au moins 2 vidéos à votre portfolio pour apparaître automatiquement en priorité sur la page d'accueil (50 premiers créateurs)."}
+              </div>
+            )}
+
             {/* Existing items */}
             <div className="mt-4 space-y-2.5">
               {portfolio.length === 0 ? (

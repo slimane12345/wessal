@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { isSafeUrl } from "@/lib/rate-limit";
 import { isTrustedUploadUrl } from "@/lib/storage";
+import { createNotification } from "@/lib/notifications";
 
 interface PortfolioItemInput {
   title?: unknown;
@@ -81,6 +82,23 @@ export async function PATCH(req: Request) {
         ? body.creatorType
         : user.creatorProfile.creatorType;
 
+      // Auto-feature verified Founding Creators (first 50) once they add 2+ portfolio media items
+      let autoFeature = false;
+      if (user.isVerified && !user.creatorProfile.featured) {
+        try {
+          const parsed = JSON.parse(portfolioJson || "[]");
+          const mediaCount = Array.isArray(parsed)
+            ? parsed.filter((i: { mediaUrl?: string }) => typeof i?.mediaUrl === "string" && i.mediaUrl.trim().length > 0).length
+            : 0;
+          if (mediaCount >= 2) {
+            const featuredCount = await prisma.creatorProfile.count({ where: { featured: true } });
+            if (featuredCount < 50) autoFeature = true;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
       await prisma.creatorProfile.update({
         where: { userId: user.id },
         data: {
@@ -118,8 +136,21 @@ export async function PATCH(req: Request) {
                 : null
               : user.creatorProfile.youtubeUrl,
           portfolioJson,
+          ...(autoFeature ? { featured: true } : {}),
         },
       });
+
+      if (autoFeature) {
+        await createNotification({
+          userId: user.id,
+          type: "SYSTEM",
+          titleAr: "⭐ مبروك! حصلت على أولوية الظهور في الصفحة الرئيسية",
+          titleFr: "⭐ Félicitations ! Votre profil est mis en avant sur l'accueil",
+          bodyAr: "لأن حسابك موثّق وأضفت أعمالاً في البورتفوليو، تم تفعيل ميزة الظهور المميز ضمن أوائل صناع المحتوى المؤسسين!",
+          bodyFr: "Votre compte vérifié avec portfolio bénéficie désormais de la mise en avant prioritaire sur Wessal !",
+          link: "/dashboard",
+        });
+      }
     }
 
     return NextResponse.json({ ok: true });

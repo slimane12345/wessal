@@ -31,6 +31,7 @@ import OrderChatModal from "@/components/OrderChatModal";
 import ProfileEditor from "@/components/ProfileEditor";
 import SupportCenter from "@/components/SupportCenter";
 import OrderInvoiceModal from "@/components/OrderInvoiceModal";
+import WalletTransactionsView from "@/components/WalletTransactionsView";
 import { uploadPublicAsset } from "@/lib/client-upload";
 
 interface OrderItem {
@@ -65,6 +66,9 @@ interface WalletTx {
   reference: string | null;
   receiptNote: string | null;
   receiptUrl?: string | null;
+  bankName?: string | null;
+  rib?: string | null;
+  adminNote?: string | null;
   createdAt: string;
 }
 
@@ -804,60 +808,7 @@ export default function DashboardPage() {
       )}
 
       {/* TAB 2: WALLET HISTORY */}
-      {tab === "wallet" && (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 text-start">{lang === "ar" ? "النوع" : "Type"}</th>
-                  <th className="px-4 py-3 text-start">{lang === "ar" ? "المبلغ" : "Montant"}</th>
-                  <th className="px-4 py-3 text-start">{lang === "ar" ? "الطريقة" : "Méthode"}</th>
-                  <th className="px-4 py-3 text-start">{lang === "ar" ? "المرجع / ملاحظة" : "Réf / Note"}</th>
-                  <th className="px-4 py-3 text-start">{lang === "ar" ? "الحالة" : "Statut"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions.map((tx) => (
-                  <tr key={tx.id}>
-                    <td className="px-4 py-3 font-bold text-slate-800">{tx.type}</td>
-                    <td className="px-4 py-3 font-extrabold text-emerald-700">
-                      {formatMAD(tx.amount, lang)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{tx.method}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      <div>
-                        {tx.reference && <span className="font-mono font-bold">{tx.reference} </span>}
-                        {tx.receiptNote}
-                      </div>
-                      {tx.receiptUrl && (
-                        <a
-                          href={tx.receiptUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 font-bold text-emerald-700 underline"
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                          {t.dashboard.viewReceipt}
-                        </a>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusColor(
-                          tx.status
-                        )}`}
-                      >
-                        {t.status[tx.status as keyof typeof t.status] || tx.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {tab === "wallet" && <WalletTransactionsView transactions={transactions} />}
 
       {/* TAB 3: BRAND CAMPAIGNS OR CREATOR PACKAGES */}
       {tab === "extra" && user.role === "BRAND" && (

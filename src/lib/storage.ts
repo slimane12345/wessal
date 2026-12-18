@@ -38,6 +38,12 @@ export async function savePublicFile(
     return blob.url;
   }
 
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Create Blob → Connect to wessal ثم اضغط Redeploy."
+    );
+  }
+
   const uploadDir = path.join(process.cwd(), "public", "uploads", category);
   await mkdir(uploadDir, { recursive: true });
   await writeFile(path.join(uploadDir, fileName), buffer);
@@ -57,6 +63,12 @@ export async function savePrivateFile(
       addRandomSuffix: false,
     });
     return;
+  }
+
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Create Blob → Connect to wessal ثم اضغط Redeploy."
+    );
   }
 
   const privateDir = path.join(process.cwd(), "private_uploads", folder);

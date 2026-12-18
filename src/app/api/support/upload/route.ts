@@ -101,6 +101,7 @@ export async function POST(req: Request) {
     );
   } catch (err) {
     console.error("Support upload error:", err);
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    const msg = err instanceof Error ? err.message : "Upload failed";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

@@ -43,7 +43,17 @@ export async function POST(req: Request) {
       },
     });
 
-    const mailResult = await sendVerificationOtpEmail(user.email, user.name, otpCode);
+    let mailResult: { sent: boolean; devMode?: boolean };
+    try {
+      mailResult = await sendVerificationOtpEmail(user.email, user.name, otpCode);
+    } catch (mailErr) {
+      console.error("Resend OTP SMTP error:", mailErr);
+      const detail = mailErr instanceof Error ? mailErr.message : "Email delivery error";
+      return NextResponse.json(
+        { error: `تعذر إرسال رمز التأكيد للبريد الإلكتروني (${detail})` },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       ok: true,

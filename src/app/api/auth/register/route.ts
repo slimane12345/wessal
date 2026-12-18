@@ -34,8 +34,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const existing = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
-    if (existing) {
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing && existing.emailVerified) {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });
     }
 
@@ -45,45 +46,77 @@ export async function POST(req: Request) {
     const otpHash = crypto.createHash("sha256").update(otpCode).digest("hex");
     const otpExpiry = new Date(Date.now() + 15 * 60 * 1000);
 
-    const user = await prisma.user.create({
-      data: {
-        name: name.trim(),
-        email: email.toLowerCase().trim(),
-        passwordHash,
-        role: safeRole,
-        phone: phone || null,
-        city: city || "Casablanca",
-        companyName: safeRole === "BRAND" ? companyName || name : null,
-        walletBalance: 0,
-        emailVerified: false,
-        emailOtpHash: otpHash,
-        emailOtpExpiry: otpExpiry,
-      },
-    });
-
-    if (safeRole === "CREATOR") {
-      const baseHandle = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "")
-        .slice(0, 14) || "creator";
-      const handle = `${baseHandle}${Math.floor(100 + Math.random() * 900)}`;
-
-      await prisma.creatorProfile.create({
-        data: {
-          userId: user.id,
-          handle,
-          bioAr: "صانع محتوى مغربي جاهز للتعاون مع البراندات ومشاريع التجارة الإلكترونية.",
-          bioFr: "Créateur de contenu marocain prêt à collaborer avec les marques et boutiques e-commerce.",
-          niche: niche || "E-commerce",
-          creatorType: creatorType || "UGC",
-          followersCount: 5000,
-          engagementRate: 6.0,
-          startingPrice: 300,
-        },
-      });
+    // Send OTP email BEFORE or cleanly rollback if SMTP fails
+    let mailResult: { sent: boolean; devMode?: boolean };
+    try {
+      mailResult = await sendVerificationOtpEmail(normalizedEmail, name.trim(), otpCode);
+    } catch (mailErr) {
+      console.error("SMTP sendVerificationOtpEmail error:", mailErr);
+      const detail = mailErr instanceof Error ? mailErr.message : "Email delivery error";
+      return NextResponse.json(
+        { error: `تعذر إرسال رمز التأكيد للبريد الإلكتروني (${detail})` },
+        { status: 500 }
+      );
     }
 
-    const mailResult = await sendVerificationOtpEmail(user.email, user.name, otpCode);
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            name: name.trim(),
+            passwordHash,
+            role: safeRole,
+            phone: phone || null,
+            city: city || "Casablanca",
+            companyName: safeRole === "BRAND" ? companyName || name : null,
+            emailVerified: false,
+            emailOtpHash: otpHash,
+            emailOtpExpiry: otpExpiry,
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            name: name.trim(),
+            email: normalizedEmail,
+            passwordHash,
+            role: safeRole,
+            phone: phone || null,
+            city: city || "Casablanca",
+            companyName: safeRole === "BRAND" ? companyName || name : null,
+            walletBalance: 0,
+            emailVerified: false,
+            emailOtpHash: otpHash,
+            emailOtpExpiry: otpExpiry,
+          },
+        });
+
+    if (safeRole === "CREATOR") {
+      const existingProfile = await prisma.creatorProfile.findUnique({
+        where: { userId: user.id },
+      });
+      if (!existingProfile) {
+        const baseHandle =
+          name
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .slice(0, 14) || "creator";
+        const handle = `${baseHandle}${Math.floor(100 + Math.random() * 900)}`;
+
+        await prisma.creatorProfile.create({
+          data: {
+            userId: user.id,
+            handle,
+            bioAr: "صانع محتوى مغربي جاهز للتعاون مع البراندات ومشاريع التجارة الإلكترونية.",
+            bioFr: "Créateur de contenu marocain prêt à collaborer avec les marques et boutiques e-commerce.",
+            niche: niche || "E-commerce",
+            creatorType: creatorType || "UGC",
+            followersCount: 5000,
+            engagementRate: 6.0,
+            startingPrice: 300,
+          },
+        });
+      }
+    }
 
     return NextResponse.json({
       requiresVerification: true,
@@ -92,6 +125,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("Register error:", err);
-    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
+    const code = (err as { code?: string })?.code;
+    return NextResponse.json(
+      { error: code ? `Registration failed (${code})` : "Registration failed" },
+      { status: 500 }
+    );
   }
 }

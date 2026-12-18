@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { readPrivateFile } from "@/lib/storage";
 
 const SAFE_KEY_REGEX = /^[0-9a-zA-Z_-]+\.(jpg|png|webp|pdf|mp4|mov|webm)$/;
 
@@ -44,12 +44,11 @@ export async function GET(
       }
     }
 
-    const filePath = path.join(process.cwd(), "private_uploads", "support", key);
-    const data = await readFile(filePath);
+    const data = await readPrivateFile("support", key);
     const ext = path.extname(key).toLowerCase();
     const contentType = EXT_TO_MIME[ext] || "application/octet-stream";
 
-    return new NextResponse(data, {
+    return new NextResponse(new Uint8Array(data), {
       status: 200,
       headers: {
         "Content-Type": contentType,

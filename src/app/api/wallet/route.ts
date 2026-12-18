@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPlatformSettings } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { autoApproveExpiredOrders } from "@/lib/auto-approve";
+import { isTrustedUploadUrl } from "@/lib/storage";
 
 export async function GET() {
   try {
@@ -50,8 +51,8 @@ export async function POST(req: Request) {
 
     if (type === "DEPOSIT") {
       const safeReceiptUrl =
-        typeof receiptUrl === "string" && receiptUrl.startsWith("/uploads/receipts/")
-          ? receiptUrl
+        typeof receiptUrl === "string" && isTrustedUploadUrl(receiptUrl, "/uploads/receipts/")
+          ? receiptUrl.trim()
           : null;
 
       const tx = await prisma.walletTransaction.create({

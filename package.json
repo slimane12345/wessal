@@ -12,6 +12,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "@types/bcryptjs": "^2.4.6",
+    "@vercel/blob": "^3.0.0",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.94.0",
     "next": "15.5.31",

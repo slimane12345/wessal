@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { savePrivateFile } from "@/lib/storage";
 
 const MAX_KYC_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -81,9 +80,7 @@ export async function POST(req: Request) {
     }
 
     const fileKey = `${Date.now()}-${crypto.randomUUID()}${ext}`;
-    const privateDir = path.join(process.cwd(), "private_uploads", "kyc");
-    await mkdir(privateDir, { recursive: true });
-    await writeFile(path.join(privateDir, fileKey), buffer);
+    await savePrivateFile("kyc", fileKey, buffer, file.type);
 
     return NextResponse.json({ fileKey }, { status: 201 });
   } catch (err) {

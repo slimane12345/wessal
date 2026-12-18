@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { savePrivateFile } from "@/lib/storage";
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -94,9 +93,7 @@ export async function POST(req: Request) {
     }
 
     const fileKey = `${Date.now()}-${crypto.randomUUID()}${ext}`;
-    const dir = path.join(process.cwd(), "private_uploads", "support");
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, fileKey), buffer);
+    await savePrivateFile("support", fileKey, buffer, file.type);
 
     return NextResponse.json(
       { fileKey, originalName: file.name.slice(0, 140) },

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { isSafeUrl } from "@/lib/rate-limit";
+import { isTrustedUploadUrl } from "@/lib/storage";
 
 interface PortfolioItemInput {
   title?: unknown;
@@ -26,8 +27,8 @@ export async function PATCH(req: Request) {
 
     const avatarUrl =
       typeof body.avatarUrl === "string" &&
-      (body.avatarUrl === "" || body.avatarUrl.startsWith("/uploads/avatars/"))
-        ? body.avatarUrl || null
+      (body.avatarUrl === "" || isTrustedUploadUrl(body.avatarUrl, "/uploads/avatars/"))
+        ? body.avatarUrl.trim() || null
         : user.avatarUrl;
 
     await prisma.user.update({

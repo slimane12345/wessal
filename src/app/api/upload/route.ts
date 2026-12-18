@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { savePublicFile } from "@/lib/storage";
 
 function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (buffer.length < 12) return false;
@@ -134,14 +133,11 @@ export async function POST(req: Request) {
     }
 
     const fileName = `${Date.now()}-${crypto.randomUUID()}${ext}`;
-    const uploadDir = path.join(process.cwd(), "public", "uploads", category);
-
-    await mkdir(uploadDir, { recursive: true });
-    await writeFile(path.join(uploadDir, fileName), buffer);
+    const url = await savePublicFile(category, fileName, buffer, file.type);
 
     return NextResponse.json(
       {
-        url: `/uploads/${category}/${fileName}`,
+        url,
         originalName: file.name,
         size: file.size,
         mimeType: file.type,

@@ -4,6 +4,7 @@ import { getCurrentUser, getCommissionRate } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { autoApproveExpiredOrders } from "@/lib/auto-approve";
 import { isTrustedUploadUrl } from "@/lib/storage";
+import { getUsageRightsOption } from "@/lib/constants";
 
 export async function GET() {
   try {
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only brands can book packages" }, { status: 403 });
     }
 
-    const { packageId, brief, attachments } = await req.json();
+    const { packageId, brief, attachments, usageRights } = await req.json();
     if (!packageId || !brief?.trim()) {
       return NextResponse.json({ error: "Package and brief are required" }, { status: 400 });
     }
@@ -89,7 +90,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Package not found" }, { status: 404 });
     }
 
-    const amount = pkg.price;
+    const rightsOpt = getUsageRightsOption(usageRights);
+    const usageRightsFee = Math.round(pkg.price * rightsOpt.multiplier);
+    const amount = pkg.price + usageRightsFee;
     const commissionRate = await getCommissionRate();
     const commissionAmount = Math.round(amount * commissionRate * 100) / 100;
     const creatorPayout = Math.round((amount - commissionAmount) * 100) / 100;
@@ -116,6 +119,8 @@ export async function POST(req: Request) {
             title: pkg.titleAr,
             brief: brief.trim(),
             briefAttachmentsJson: JSON.stringify(safeAttachments),
+            usageRights: rightsOpt.id,
+            usageRightsFee,
             amount,
             commissionRate,
             commissionAmount,

@@ -30,6 +30,47 @@ export const CONTENT_TYPES = [
   { id: "YOUTUBE", ar: "مراجعة YouTube", fr: "Review YouTube" },
 ];
 
+export const USAGE_RIGHTS_OPTIONS = [
+  {
+    id: "ORGANIC_ONLY",
+    multiplier: 0,
+    ar: "استخدام عضوي فقط (Organic)",
+    fr: "Usage organique uniquement",
+    descAr: "نشر على حسابات البراند بدون إعلانات ممولة — مشمول مجاناً",
+    descFr: "Publication sur vos réseaux sans publicité payante — inclus",
+  },
+  {
+    id: "PAID_ADS_3M",
+    multiplier: 0.2,
+    ar: "حقوق إعلانات ممولة (3 أشهر)",
+    fr: "Droits Publicité Payante (3 mois)",
+    descAr: "تشغيل الفيديو في Meta Ads و TikTok Ads لمدة 3 أشهر (+20%)",
+    descFr: "Diffusion sur Meta & TikTok Ads pendant 3 mois (+20%)",
+  },
+  {
+    id: "PAID_ADS_12M",
+    multiplier: 0.4,
+    ar: "حقوق إعلانات ممولة (سنة كاملة)",
+    fr: "Droits Publicité Payante (12 mois)",
+    descAr: "ترخيص إعلاني شامل على جميع المنصات لمدة 12 شهراً (+40%)",
+    descFr: "Licence publicitaire complète sur tous les canaux pendant 1 an (+40%)",
+  },
+  {
+    id: "PERPETUAL_BUYOUT",
+    multiplier: 0.7,
+    ar: "ملكية وحقوق مفتوحة مدى الحياة",
+    fr: "Cession complète à vie (Buyout)",
+    descAr: "استخدام وتعديل وإعلانات مفتوحة بدون قيود زمنية (+70%)",
+    descFr: "Utilisation, montage et publicité illimités à vie (+70%)",
+  },
+] as const;
+
+export function getUsageRightsOption(id?: string | null) {
+  return (
+    USAGE_RIGHTS_OPTIONS.find((opt) => opt.id === id) || USAGE_RIGHTS_OPTIONS[0]
+  );
+}
+
 export function formatMAD(amount: number, lang: "ar" | "fr" = "ar"): string {
   const formatted = new Intl.NumberFormat("fr-MA", {
     maximumFractionDigits: 0,

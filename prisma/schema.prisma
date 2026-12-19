@@ -140,6 +140,8 @@ model Order {
   title                 String
   brief                 String
   briefAttachmentsJson  String          @default("[]")
+  usageRights           String          @default("ORGANIC_ONLY") // ORGANIC_ONLY | PAID_ADS_3M | PAID_ADS_12M | PERPETUAL_BUYOUT
+  usageRightsFee        Float           @default(0)
   amount                Float
   commissionRate   Float           @default(0.10)
   commissionAmount Float

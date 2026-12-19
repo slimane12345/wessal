@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
-import { CONTENT_TYPES, formatMAD } from "@/lib/constants";
+import { CONTENT_TYPES, formatMAD, getUsageRightsOption } from "@/lib/constants";
 import OrderChatModal from "@/components/OrderChatModal";
 import ProfileEditor from "@/components/ProfileEditor";
 import SupportCenter from "@/components/SupportCenter";
@@ -40,6 +40,8 @@ interface OrderItem {
   title: string;
   brief: string;
   briefAttachmentsJson?: string;
+  usageRights?: string;
+  usageRightsFee?: number;
   amount: number;
   commissionRate: number;
   commissionAmount: number;
@@ -551,6 +553,12 @@ export default function DashboardPage() {
                         {t.status[ord.status as keyof typeof t.status] || ord.status}
                       </span>
                       <span className="text-xs font-medium text-slate-400">#{ord.id.slice(-6)}</span>
+                      {ord.usageRights && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9] border border-violet-200">
+                          <ShieldCheck className="h-3 w-3" />
+                          {getUsageRightsOption(ord.usageRights)[lang]}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="mt-2 text-lg font-extrabold text-slate-900">{ord.title}</h3>

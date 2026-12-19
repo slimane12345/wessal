@@ -4,12 +4,14 @@ import React from "react";
 import { X, Printer, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { WessalLogo } from "./WessalLogo";
-import { formatMAD } from "@/lib/constants";
+import { formatMAD, getUsageRightsOption } from "@/lib/constants";
 
 export interface InvoiceOrder {
   id: string;
   title: string;
   brief: string;
+  usageRights?: string;
+  usageRightsFee?: number;
   amount: number;
   commissionRate: number;
   commissionAmount: number;
@@ -129,7 +131,14 @@ export default function OrderInvoiceModal({
               <div className="flex flex-col justify-between gap-2.5 p-4 sm:flex-row sm:items-start">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-extrabold text-slate-900">{order.title}</div>
-                  <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-600">
+                  {order.usageRights && (
+                    <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-[#6D28D9]">
+                      <ShieldCheck className="h-3 w-3" />
+                      {lang === "ar" ? "ترخيص الاستخدام:" : "Licence d'usage :"}{" "}
+                      {getUsageRightsOption(order.usageRights)[lang]}
+                    </div>
+                  )}
+                  <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-600">
                     {order.brief}
                   </p>
                 </div>

@@ -2,7 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Star, Users, Sparkles, Play, Bookmark, Award } from "lucide-react";
+import {
+  BadgeCheck,
+  MapPin,
+  Star,
+  Users,
+  Play,
+  Bookmark,
+  Award,
+  TrendingUp,
+} from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { useShortlist } from "./ShortlistProvider";
 import { formatFollowers, formatMAD, NICHES } from "@/lib/constants";
@@ -22,6 +31,9 @@ export interface CreatorCardData {
   reviewsCount: number;
   completedOrders: number;
   isFoundingCreator?: boolean;
+  instagramUrl?: string | null;
+  tiktokUrl?: string | null;
+  youtubeUrl?: string | null;
   portfolioJson?: string;
   creatorScore?: CreatorScoreResult;
   user: {
@@ -33,18 +45,19 @@ export interface CreatorCardData {
   };
 }
 
-const AVATAR_GRADIENTS = [
-  "from-[#6D28D9] to-indigo-800",
-  "from-slate-800 to-[#6D28D9]",
-  "from-violet-600 to-fuchsia-700",
-  "from-indigo-600 to-violet-700",
-  "from-[#0F172A] to-violet-800",
+const PORTRAIT_GRADIENTS = [
+  "from-[#1E1B4B] via-[#4C1D95] to-[#6D28D9]",
+  "from-[#0F172A] via-[#1E293B] to-[#6D28D9]",
+  "from-[#312E81] via-[#6D28D9] to-[#0F172A]",
+  "from-[#0F172A] via-[#3B0764] to-[#7C3AED]",
+  "from-[#1E1B4B] via-[#0F172A] to-[#4C1D95]",
 ];
 
 export function CreatorCard({ creator }: { creator: CreatorCardData }) {
   const { lang, t } = useLang();
   const { isSaved, toggle } = useShortlist();
   const saved = isSaved(creator.id);
+
   const nicheObj = NICHES.find((n) => n.id === creator.niche);
   const nicheLabel = nicheObj ? nicheObj[lang] : creator.niche;
   const initials = creator.user.name
@@ -53,61 +66,80 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const gradient = AVATAR_GRADIENTS[creator.user.name.length % AVATAR_GRADIENTS.length];
+  const gradient = PORTRAIT_GRADIENTS[creator.user.name.length % PORTRAIT_GRADIENTS.length];
 
   let portfolioCount = 0;
+  let coverImage: string | null = creator.user.avatarUrl || null;
   try {
     const parsed = JSON.parse(creator.portfolioJson || "[]");
-    if (Array.isArray(parsed)) portfolioCount = parsed.length;
+    if (Array.isArray(parsed)) {
+      portfolioCount = parsed.length;
+      if (!coverImage) {
+        const imgItem = parsed.find(
+          (p: { mediaUrl?: string }) =>
+            typeof p?.mediaUrl === "string" &&
+            /\.(jpg|jpeg|png|webp)(\?|$)/i.test(p.mediaUrl)
+        );
+        if (imgItem?.mediaUrl) coverImage = imgItem.mediaUrl;
+      }
+    }
   } catch {
     portfolioCount = 0;
   }
 
-  const typeLabel =
-    creator.creatorType === "UGC"
-      ? t.creators.typeUgc
-      : creator.creatorType === "MICRO_INFLUENCER"
-      ? t.creators.typeMicro
-      : t.creators.typeBoth;
-
   return (
-    <div className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-md">
-      <div>
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {creator.user.avatarUrl ? (
-              <img
-                src={creator.user.avatarUrl}
-                alt={creator.user.name}
-                className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-slate-200"
-              />
-            ) : (
-              <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-base font-extrabold text-white shadow-sm`}
-              >
-                {initials}
-              </div>
-            )}
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-slate-900">{creator.user.name}</h3>
-                {creator.user.isVerified && (
-                  <BadgeCheck className="h-4 w-4 text-[#6D28D9]" aria-label={t.featured.verified} />
-                )}
-              </div>
-              <p className="text-xs font-medium text-slate-500">@{creator.handle}</p>
+    <div className="group relative rounded-[30px] border border-slate-200/90 bg-white p-1.5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:border-violet-300 hover:shadow-xl">
+      <Link
+        href={`/creators/${creator.id}`}
+        className="relative flex aspect-[3/4.15] min-h-[385px] w-full flex-col justify-between overflow-hidden rounded-[24px] bg-[#0F172A]"
+      >
+        {/* Full-bleed Portrait Background */}
+        {coverImage ? (
+          <img
+            src={coverImage}
+            alt={creator.user.name}
+            className="absolute inset-0 h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div
+            className={`absolute inset-0 flex items-start justify-center bg-gradient-to-br ${gradient} pt-16`}
+          >
+            <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/10 text-4xl font-black tracking-tight text-white/90 ring-1 ring-white/20 backdrop-blur-xs">
+              {initials}
             </div>
+          </div>
+        )}
+
+        {/* Subtle Top & Bottom Scrim for Depth */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/55" />
+
+        {/* Top Floating Pills */}
+        <div className="relative z-10 flex items-start justify-between gap-2 p-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-white/88 px-3 py-1 text-[11px] font-extrabold text-slate-900 shadow-xs backdrop-blur-md">
+              {nicheLabel}
+            </span>
+            {creator.isFoundingCreator && (
+              <span className="rounded-full bg-[#0F172A]/85 px-2.5 py-1 text-[10px] font-extrabold text-[#A3E635] shadow-xs backdrop-blur-md">
+                👑 Founding
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              <span>{creator.rating.toFixed(1)}</span>
-            </div>
+            {portfolioCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2.5 py-1 text-[10px] font-extrabold text-[#A3E635] backdrop-blur-md">
+                <Play className="h-2.5 w-2.5 fill-current" />
+                {portfolioCount}
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => toggle(creator)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggle(creator);
+              }}
               title={
                 saved
                   ? lang === "ar"
@@ -117,10 +149,10 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
                   ? "حفظ للمقارنة (Shortlist)"
                   : "Ajouter à la shortlist"
               }
-              className={`rounded-lg border p-1.5 transition ${
+              className={`flex h-8 w-8 items-center justify-center rounded-full shadow-xs backdrop-blur-md transition ${
                 saved
-                  ? "border-[#6D28D9] bg-[#6D28D9] text-[#A3E635]"
-                  : "border-slate-200 bg-white text-slate-400 hover:border-violet-300 hover:bg-violet-50 hover:text-[#6D28D9]"
+                  ? "bg-[#6D28D9] text-[#A3E635]"
+                  : "bg-white/85 text-slate-700 hover:bg-[#6D28D9] hover:text-white"
               }`}
             >
               <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
@@ -128,77 +160,70 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
           </div>
         </div>
 
-        {/* Tags */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {creator.isFoundingCreator && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#0F172A] to-[#6D28D9] px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635] shadow-xs">
-              👑 Founding Creator
+        {/* Bottom Frosted Glass Info Panel (like reference screenshot) */}
+        <div className="relative z-10 m-2.5 rounded-[20px] border border-white/65 bg-white/84 p-3.5 text-slate-900 shadow-lg backdrop-blur-xl transition group-hover:bg-white/92">
+          {/* Name + Verified */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <h3 className="truncate text-[16px] font-extrabold leading-tight text-slate-950">
+                {creator.user.name}
+              </h3>
+              {creator.user.isVerified && (
+                <BadgeCheck
+                  className="h-4 w-4 shrink-0 text-[#6D28D9]"
+                  aria-label={t.featured.verified}
+                />
+              )}
+            </div>
+            {creator.creatorScore && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#0F172A] px-2 py-0.5 text-[10px] font-extrabold text-[#A3E635]">
+                <Award className="h-2.5 w-2.5" />
+                {creator.creatorScore.score}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+            @{creator.handle}
+          </p>
+
+          {/* Short Bio */}
+          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-700">
+            {lang === "ar" ? creator.bioAr : creator.bioFr}
+          </p>
+
+          {/* Compact Metrics Strip */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-extrabold text-slate-900">
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
+              {formatFollowers(creator.followersCount)}
             </span>
-          )}
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">
-            <Sparkles className="h-3 w-3" />
-            {typeLabel}
-          </span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-            {nicheLabel}
-          </span>
-          {creator.user.city && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-              <MapPin className="h-3 w-3" />
-              {creator.user.city}
+            <span className="inline-flex items-center gap-1">
+              <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+              {creator.engagementRate}%
             </span>
-          )}
-          {portfolioCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635]">
-              <Play className="h-2.5 w-2.5 fill-current" />
-              {portfolioCount} {lang === "ar" ? "فيديو" : "vidéos"}
+            <span className="inline-flex items-center gap-1">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              {creator.rating.toFixed(1)}
             </span>
-          )}
-          {creator.creatorScore && (
-            <span
-              title={lang === "ar" ? "تقييم الأداء الحقيقي على وصال" : "Score de performance réel Wessal"}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                creator.creatorScore.score >= 85
-                  ? "bg-lime-100 text-slate-950 ring-1 ring-lime-400/60"
-                  : creator.creatorScore.score >= 70
-                  ? "bg-violet-100 text-[#6D28D9]"
-                  : "bg-slate-100 text-slate-700"
-              }`}
-            >
-              <Award className="h-3 w-3" />
-              Score {creator.creatorScore.score}/100
+          </div>
+
+          {/* Bottom Row: City + Starting Price */}
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-900/10 pt-2.5 text-xs">
+            <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-slate-600">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              <span className="truncate">{creator.user.city || "Maroc"}</span>
             </span>
-          )}
+
+            <span className="shrink-0 text-[11px] font-semibold text-slate-600">
+              {lang === "ar" ? "ابتداءً من" : "dès"}{" "}
+              <strong className="text-[13px] font-black text-slate-950">
+                {formatMAD(creator.startingPrice, lang)}
+              </strong>
+            </span>
+          </div>
         </div>
-
-        {/* Bio */}
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
-          {lang === "ar" ? creator.bioAr : creator.bioFr}
-        </p>
-      </div>
-
-      {/* Footer stats & CTA */}
-      <div className="mt-5 border-t border-slate-100 pt-4">
-        <div className="mb-3 flex items-center justify-between text-xs text-slate-500">
-          <span className="flex items-center gap-1 font-semibold text-slate-700">
-            <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
-            {formatFollowers(creator.followersCount)} {t.featured.followers}
-          </span>
-          <span>
-            {t.featured.startingFrom}{" "}
-            <strong className="text-sm font-extrabold text-[#6D28D9]">
-              {formatMAD(creator.startingPrice, lang)}
-            </strong>
-          </span>
-        </div>
-
-        <Link
-          href={`/creators/${creator.id}`}
-          className="block w-full rounded-xl bg-[#0F172A] py-2.5 text-center text-xs font-bold text-white transition group-hover:bg-[#6D28D9]"
-        >
-          {t.featured.viewProfile}
-        </Link>
-      </div>
+      </Link>
     </div>
   );
 }

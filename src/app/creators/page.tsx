@@ -126,9 +126,9 @@ export default function CreatorsPage() {
 
       {/* Results Grid */}
       {loading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-[395px] animate-pulse rounded-[28px] bg-slate-200/70" />
           ))}
         </div>
       ) : creators.length === 0 ? (
@@ -136,7 +136,7 @@ export default function CreatorsPage() {
           {t.creators.noResults}
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {creators.map((c) => (
             <CreatorCard key={c.id} creator={c} />
           ))}

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, Building2, Video } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
+import { WessalLogo } from "@/components/WessalLogo";
 import { MOROCCAN_CITIES, NICHES } from "@/lib/constants";
 import { trackSignUp } from "@/lib/analytics";
 
@@ -243,8 +244,8 @@ function AuthContent() {
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
-            <Sparkles className="h-6 w-6" />
+          <div className="mx-auto mb-3 flex justify-center">
+            <WessalLogo size="lg" />
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900">
             {mode === "login"

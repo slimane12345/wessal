@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { Sparkles, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { WessalLogo } from "./WessalLogo";
 
 export function Footer() {
   const { lang, t } = useLang();
@@ -14,10 +15,8 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-4">
           {/* Brand */}
           <div className="md:col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
-                <Sparkles className="h-5 w-5" />
-              </div>
+            <Link href="/" className="group inline-flex items-center gap-2.5">
+              <WessalLogo size="md" className="transition-transform duration-200 group-hover:scale-105" />
               <div className="flex flex-col">
                 <span className="text-lg font-extrabold leading-none text-slate-900">
                   {t.brandName}

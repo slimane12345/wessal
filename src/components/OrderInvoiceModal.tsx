@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { X, Printer, ShieldCheck, Sparkles, CheckCircle2 } from "lucide-react";
+import { X, Printer, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { WessalLogo } from "./WessalLogo";
 import { formatMAD } from "@/lib/constants";
 
 export interface InvoiceOrder {
@@ -67,9 +68,7 @@ export default function OrderInvoiceModal({
             {/* Invoice Header */}
             <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
-                  <Sparkles className="h-5 w-5" />
-                </div>
+                <WessalLogo size="lg" />
                 <div>
                   <div className="text-lg font-extrabold leading-tight text-slate-900">
                     wessall.online • وصال

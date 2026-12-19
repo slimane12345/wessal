@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { AnalyticsScripts } from "@/components/AnalyticsScripts";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -59,6 +60,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} ${jakarta.variable}`}>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <AnalyticsScripts />
         <LanguageProvider>
           <AuthProvider>
             <div className="flex min-h-screen flex-col">

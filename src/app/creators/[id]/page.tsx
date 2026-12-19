@@ -19,6 +19,7 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
+import { trackOrderCreated } from "@/lib/analytics";
 
 interface ServicePkg {
   id: string;
@@ -104,6 +105,7 @@ export default function CreatorProfilePage() {
         }
         return;
       }
+      trackOrderCreated(selectedPkg.price, data.order?.id);
       await refreshUser();
       setSuccess(
         lang === "ar"

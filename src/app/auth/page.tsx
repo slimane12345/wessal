@@ -6,6 +6,7 @@ import { Sparkles, Building2, Video } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { MOROCCAN_CITIES, NICHES } from "@/lib/constants";
+import { trackSignUp } from "@/lib/analytics";
 
 function AuthContent() {
   const { lang, t } = useLang();
@@ -163,6 +164,7 @@ function AuthContent() {
           setError(data.error || (lang === "ar" ? "الرمز غير صحيح أو منتهي الصلاحية" : "Code invalide ou expiré"));
           return;
         }
+        trackSignUp(data.user?.role || role);
         await refreshUser();
         router.push("/dashboard");
       } finally {

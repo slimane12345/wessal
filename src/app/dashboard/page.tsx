@@ -33,6 +33,7 @@ import SupportCenter from "@/components/SupportCenter";
 import OrderInvoiceModal from "@/components/OrderInvoiceModal";
 import WalletTransactionsView from "@/components/WalletTransactionsView";
 import { uploadPublicAsset } from "@/lib/client-upload";
+import { trackDepositSubmitted } from "@/lib/analytics";
 
 interface OrderItem {
   id: string;
@@ -224,6 +225,7 @@ export default function DashboardPage() {
       }),
     });
     if (res.ok) {
+      trackDepositSubmitted(Number(depAmount) || 0);
       setShowDeposit(false);
       setDepRef("");
       setDepNote("");

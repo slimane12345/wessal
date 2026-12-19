@@ -6,6 +6,7 @@ import { Megaphone, MapPin, Plus, Users, X, CheckCircle2, BadgeCheck } from "luc
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { CONTENT_TYPES, formatMAD, MOROCCAN_CITIES, NICHES } from "@/lib/constants";
+import { trackCampaignCreated } from "@/lib/analytics";
 
 interface CampaignItem {
   id: string;
@@ -66,6 +67,7 @@ export default function CampaignsPage() {
       body: JSON.stringify({ title, description, niche, city, budget: Number(budget), contentType }),
     });
     if (res.ok) {
+      trackCampaignCreated(Number(budget) || 0);
       setShowCreate(false);
       setTitle("");
       setDescription("");

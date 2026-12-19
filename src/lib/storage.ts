@@ -1,6 +1,11 @@
 import { put, get } from "@vercel/blob";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
+import {
+  isCloudinaryEnabled,
+  uploadBufferToCloudinary,
+  fetchCloudinaryPrivateBuffer,
+} from "@/lib/cloudinary";
 
 export function getBlobToken(): string | undefined {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
@@ -31,7 +36,8 @@ export function isTrustedUploadUrl(url: string, localPrefix: string): boolean {
     const parsed = new URL(trimmed);
     return (
       parsed.protocol === "https:" &&
-      parsed.hostname.endsWith(".blob.vercel-storage.com")
+      (parsed.hostname.endsWith(".blob.vercel-storage.com") ||
+        parsed.hostname === "res.cloudinary.com")
     );
   } catch {
     return false;
@@ -44,6 +50,11 @@ export async function savePublicFile(
   buffer: Buffer,
   contentType: string
 ): Promise<string> {
+  if (isCloudinaryEnabled()) {
+    const publicId = fileName.replace(/\.[^.]+$/, "");
+    return uploadBufferToCloudinary(buffer, `wessal/${category}`, publicId, contentType);
+  }
+
   if (isBlobEnabled()) {
     const token = getBlobToken();
     const pathname = `uploads/${category}/${fileName}`;
@@ -58,7 +69,7 @@ export async function savePublicFile(
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Connect to wessal ثم اضغط Redeploy."
+      "التخزين السحابي غير مفعّل بعد! أضف مفاتيح Cloudinary في إعدادات Vercel → Environment Variables ثم اضغط Redeploy."
     );
   }
 
@@ -74,6 +85,13 @@ export async function savePrivateFile(
   buffer: Buffer,
   contentType: string
 ): Promise<void> {
+  if (isCloudinaryEnabled()) {
+    const isRaw = !contentType.startsWith("image/") && !contentType.startsWith("video/");
+    const publicId = isRaw ? fileKey : fileKey.replace(/\.[^.]+$/, "");
+    await uploadBufferToCloudinary(buffer, `wessal_private/${folder}`, publicId, contentType);
+    return;
+  }
+
   if (isBlobEnabled()) {
     const token = getBlobToken();
     await put(`private/${folder}/${fileKey}`, buffer, {
@@ -87,7 +105,7 @@ export async function savePrivateFile(
 
   if (process.env.VERCEL === "1") {
     throw new Error(
-      "التخزين السحابي (Vercel Blob) غير مفعّل بعد! افتح Vercel → Storage → Connect to wessal ثم اضغط Redeploy."
+      "التخزين السحابي غير مفعّل بعد! أضف مفاتيح Cloudinary في إعدادات Vercel → Environment Variables ثم اضغط Redeploy."
     );
   }
 
@@ -100,6 +118,15 @@ export async function readPrivateFile(
   folder: "kyc" | "support",
   fileKey: string
 ): Promise<Buffer> {
+  if (isCloudinaryEnabled()) {
+    try {
+      return await fetchCloudinaryPrivateBuffer(folder, fileKey);
+    } catch (cloudErr) {
+      // Fall back to Vercel Blob if an older KYC/support file was stored there before migration
+      if (!isBlobEnabled()) throw cloudErr;
+    }
+  }
+
   if (isBlobEnabled()) {
     const token = getBlobToken();
     const pathname = `private/${folder}/${fileKey}`;

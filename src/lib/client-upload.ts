@@ -33,6 +33,61 @@ function inferContentType(file: File): string {
   return EXT_TO_MIME[ext] || "video/mp4";
 }
 
+function uploadDirectToCloudinary(
+  file: File,
+  sign: {
+    cloudName: string;
+    apiKey: string;
+    timestamp: number;
+    folder: string;
+    signature: string;
+  },
+  onProgress?: (percent: number) => void
+): Promise<{ url: string | null; error?: string }> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(
+      "POST",
+      `https://api.cloudinary.com/v1_1/${sign.cloudName}/auto/upload`
+    );
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onProgress?.(Math.min(99, Math.max(1, Math.round((ev.loaded / ev.total) * 100))));
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+          onProgress?.(100);
+          resolve({ url: data.secure_url });
+          return;
+        }
+        resolve({
+          url: null,
+          error: data?.error?.message || `Cloudinary upload failed (${xhr.status})`,
+        });
+      } catch {
+        resolve({ url: null, error: `Cloudinary upload failed (${xhr.status})` });
+      }
+    };
+
+    xhr.onerror = () => {
+      resolve({ url: null, error: "تعذر الاتصال بـ Cloudinary أثناء رفع الملف" });
+    };
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("api_key", sign.apiKey);
+    formData.append("timestamp", String(sign.timestamp));
+    formData.append("folder", sign.folder);
+    formData.append("signature", sign.signature);
+    xhr.send(formData);
+  });
+}
+
 function uploadViaXhr(
   file: File,
   category: "receipts" | "deliverables" | "avatars",
@@ -64,7 +119,7 @@ function uploadViaXhr(
         resolve({
           url: null,
           error:
-            "حجم الملف أكبر من حد الخادم (4.5MB). يرجى التأكد من تفعيل Vercel Blob وعمل Redeploy.",
+            "حجم الملف أكبر من حد الخادم (4.5MB). يرجى إضافة مفاتيح Cloudinary في Vercel ثم Redeploy.",
         });
         return;
       }
@@ -104,7 +159,24 @@ export async function uploadPublicAsset(
 
   onProgress?.(1);
 
-  // Try direct-to-Vercel-Blob upload first (supports up to 250 MB videos via multipart chunking)
+  // 1. Primary: Direct Signed Upload to Cloudinary (25GB free, instant video CDN, bypasses Vercel limits)
+  try {
+    const signRes = await fetch("/api/upload/cloudinary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category }),
+    });
+    if (signRes.ok) {
+      const sign = await signRes.json();
+      if (sign?.cloudName && sign?.signature) {
+        return await uploadDirectToCloudinary(file, sign, onProgress);
+      }
+    }
+  } catch {
+    // Fall through to Vercel Blob or local upload
+  }
+
+  // 2. Secondary: Direct-to-Vercel-Blob upload (if Cloudinary is not configured)
   let cloudEnabled = false;
   let cloudError: string | null = null;
 
@@ -145,7 +217,7 @@ export async function uploadPublicAsset(
     }
   }
 
-  // Fallback to standard /api/upload (local dev or small files < 4MB)
+  // 3. Fallback: standard /api/upload (local dev or small files < 4MB)
   const fallbackResult = await uploadViaXhr(file, category, onProgress);
   if (!fallbackResult.url && cloudEnabled && cloudError) {
     return {

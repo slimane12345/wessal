@@ -23,7 +23,7 @@ export function Footer() {
                   {t.brandName}
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                  Wessal.ma
+                  wessall.online
                 </span>
               </div>
             </Link>
@@ -97,7 +97,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row">
           <div>
-            © {new Date().getFullYear()} Wessal.ma —{" "}
+            © {new Date().getFullYear()} wessall.online —{" "}
             {lang === "ar" ? "جميع الحقوق محفوظة 🇲🇦" : "Tous droits réservés 🇲🇦"}
           </div>
           <div>

@@ -31,7 +31,7 @@ export async function sendVerificationOtpEmail(
     return { sent: false, devMode: true };
   }
 
-  const from = process.env.SMTP_FROM || `Wessal.ma <${process.env.SMTP_USER}>`;
+  const from = process.env.SMTP_FROM || `Wessal <${process.env.SMTP_USER}>`;
   const transporter = getTransporter();
 
   await transporter.sendMail({
@@ -41,7 +41,7 @@ export async function sendVerificationOtpEmail(
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
         <div style="background: #059669; color: #ffffff; padding: 20px 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 20px;">Wessal.ma • وصال</h1>
+          <h1 style="margin: 0; font-size: 20px;">wessall.online • وصال</h1>
           <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">منصة المغرب للمؤثرين وصناع محتوى UGC</p>
         </div>
         <div style="padding: 24px; background: #ffffff; color: #0f172a; direction: rtl; text-align: right;">
@@ -76,7 +76,7 @@ export async function sendPasswordResetEmail(
     return { sent: false, devMode: true };
   }
 
-  const from = process.env.SMTP_FROM || `Wessal.ma <${process.env.SMTP_USER}>`;
+  const from = process.env.SMTP_FROM || `Wessal <${process.env.SMTP_USER}>`;
   const transporter = getTransporter();
 
   await transporter.sendMail({
@@ -86,7 +86,7 @@ export async function sendPasswordResetEmail(
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
         <div style="background: #0f172a; color: #ffffff; padding: 20px 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 20px;">Wessal.ma • وصال</h1>
+          <h1 style="margin: 0; font-size: 20px;">wessall.online • وصال</h1>
         </div>
         <div style="padding: 24px; background: #ffffff; color: #0f172a; direction: rtl; text-align: right;">
           <p style="margin: 0 0 12px; font-size: 14px;">طلبت استعادة كلمة المرور لحسابك على منصة وصال.</p>

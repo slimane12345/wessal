@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://wessal.ma";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://wessall.online";
   const now = new Date();
 
   return [

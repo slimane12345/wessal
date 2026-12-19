@@ -662,7 +662,7 @@ export default function DashboardPage() {
                                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none">
                                   <div className="-rotate-12 rounded-xl border border-white/30 bg-slate-900/45 px-5 py-2 text-center backdrop-blur-[1px]">
                                     <div className="text-sm font-extrabold tracking-widest text-white/85">
-                                      WESSAL.MA PREVIEW
+                                      WESSALL.ONLINE PREVIEW
                                     </div>
                                     <div className="text-[10px] font-bold text-emerald-300/90">
                                       {lang === "ar"

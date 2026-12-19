@@ -20,9 +20,10 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://wessall.online"),
   title: {
     default: "Wessal | منصة وصال للمؤثرين وصناع محتوى UGC في المغرب",
-    template: "%s | Wessal.ma",
+    template: "%s | wessall.online",
   },
   description:
     "منصة المغرب الأولى لربط البراندات ومتاجر التجارة الإلكترونية بصناع محتوى UGC والميكرو-مؤثرين الموثقين بنظام الضمان المالي Escrow بالدرهم المغربي.",
@@ -39,14 +40,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ar_MA",
     alternateLocale: ["fr_MA"],
-    siteName: "Wessal.ma",
+    siteName: "wessall.online",
     title: "Wessal | منصة وصال للمؤثرين وصناع محتوى UGC في المغرب",
     description:
       "اربط مشروعك بأفضل صناع محتوى UGC والميكرو-مؤثرين فالمغرب مع ضمان الدفع Escrow بالدرهم المغربي.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wessal.ma | منصة وصال للـ UGC والمؤثرين في المغرب",
+    title: "wessall.online | منصة وصال للـ UGC والمؤثرين في المغرب",
     description:
       "فيديوهات UGC إعلانية وميكرو-مؤثرون موثقون في المغرب بضمان مالي Escrow.",
   },

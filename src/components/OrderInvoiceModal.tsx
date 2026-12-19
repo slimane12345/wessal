@@ -72,7 +72,7 @@ export default function OrderInvoiceModal({
                 </div>
                 <div>
                   <div className="text-lg font-extrabold leading-tight text-slate-900">
-                    Wessal.ma • وصال
+                    wessall.online • وصال
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
                     {lang === "ar"
@@ -180,12 +180,12 @@ export default function OrderInvoiceModal({
             <div className="flex flex-col items-center gap-1.5 border-t border-slate-100 pt-4 text-center text-[11px] text-slate-500">
               <div className="inline-flex items-center gap-1 font-bold text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                {lang === "ar" ? "وصل إلكتروني معتمد — Wessal.ma" : "Reçu électronique certifié — Wessal.ma"}
+                {lang === "ar" ? "وصل إلكتروني معتمد — wessall.online" : "Reçu électronique certifié — wessall.online"}
               </div>
               <p className="text-[10px] text-slate-400">
                 {lang === "ar"
                   ? "تم إصدار هذا الوصل إلكترونياً عبر منصة وصال — الدفع محمي بنظام Escrow بالدرهم المغربي (MAD)."
-                  : "Reçu généré électroniquement via Wessal.ma — Paiement sécurisé par Escrow en Dirhams (MAD)."}
+                  : "Reçu généré électroniquement via wessall.online — Paiement sécurisé par Escrow en Dirhams (MAD)."}
               </p>
             </div>
           </div>

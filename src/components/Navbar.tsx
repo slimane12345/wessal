@@ -43,7 +43,7 @@ export function Navbar() {
               {t.brandName}
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-              Wessal.ma
+              wessall.online
             </span>
           </div>
         </Link>

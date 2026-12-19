@@ -17,9 +17,11 @@ import {
   AlertCircle,
   ImagePlus,
   Loader2,
+  Bookmark,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
+import { useShortlist } from "@/components/ShortlistProvider";
 import { VideoPortfolioGallery } from "@/components/VideoPortfolioGallery";
 import { BriefGenerator } from "@/components/BriefGenerator";
 import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
@@ -73,6 +75,7 @@ export default function CreatorProfilePage() {
   const router = useRouter();
   const { lang, t } = useLang();
   const { user, refreshUser } = useAuth();
+  const { isSaved, toggle } = useShortlist();
 
   const [creator, setCreator] = useState<CreatorDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -244,6 +247,51 @@ export default function CreatorProfilePage() {
         <p className="mt-6 text-sm leading-relaxed text-slate-700 sm:text-base">
           {lang === "ar" ? creator.bioAr : creator.bioFr}
         </p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() =>
+              toggle({
+                id: creator.id,
+                handle: creator.handle,
+                bioAr: creator.bioAr,
+                bioFr: creator.bioFr,
+                niche: creator.niche,
+                creatorType: creator.creatorType,
+                followersCount: creator.followersCount,
+                engagementRate: creator.engagementRate,
+                startingPrice:
+                  creator.packages.length > 0 ? creator.packages[0].price : 300,
+                rating: creator.rating,
+                reviewsCount: creator.reviewsCount,
+                completedOrders: creator.completedOrders,
+                portfolioJson: creator.portfolioJson,
+                user: {
+                  id: creator.user.id,
+                  name: creator.user.name,
+                  city: creator.user.city,
+                  isVerified: creator.user.isVerified,
+                  avatarUrl: creator.user.avatarUrl,
+                },
+              })
+            }
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold transition ${
+              isSaved(creator.id)
+                ? "border-[#6D28D9] bg-[#6D28D9] text-[#A3E635]"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-[#6D28D9]"
+            }`}
+          >
+            <Bookmark className={`h-3.5 w-3.5 ${isSaved(creator.id) ? "fill-current" : ""}`} />
+            {isSaved(creator.id)
+              ? lang === "ar"
+                ? "محفوظ في القائمة المختصرة (Shortlist)"
+                : "Dans votre Shortlist"
+              : lang === "ar"
+              ? "حفظ للمقارنة (Shortlist)"
+              : "Ajouter à la Shortlist"}
+          </button>
+        </div>
       </div>
 
       {/* Video Portfolio Showcase (Watch before ordering!) */}

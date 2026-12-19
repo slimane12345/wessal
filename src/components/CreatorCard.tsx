@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Star, Users, Sparkles, Play } from "lucide-react";
+import { BadgeCheck, MapPin, Star, Users, Sparkles, Play, Bookmark } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { useShortlist } from "./ShortlistProvider";
 import { formatFollowers, formatMAD, NICHES } from "@/lib/constants";
 
 export interface CreatorCardData {
@@ -39,6 +40,8 @@ const AVATAR_GRADIENTS = [
 
 export function CreatorCard({ creator }: { creator: CreatorCardData }) {
   const { lang, t } = useLang();
+  const { isSaved, toggle } = useShortlist();
+  const saved = isSaved(creator.id);
   const nicheObj = NICHES.find((n) => n.id === creator.niche);
   const nicheLabel = nicheObj ? nicheObj[lang] : creator.niche;
   const initials = creator.user.name
@@ -94,9 +97,31 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span>{creator.rating.toFixed(1)}</span>
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              <span>{creator.rating.toFixed(1)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggle(creator)}
+              title={
+                saved
+                  ? lang === "ar"
+                    ? "إزالة من القائمة المختصرة"
+                    : "Retirer de la shortlist"
+                  : lang === "ar"
+                  ? "حفظ للمقارنة (Shortlist)"
+                  : "Ajouter à la shortlist"
+              }
+              className={`rounded-lg border p-1.5 transition ${
+                saved
+                  ? "border-[#6D28D9] bg-[#6D28D9] text-[#A3E635]"
+                  : "border-slate-200 bg-white text-slate-400 hover:border-violet-300 hover:bg-violet-50 hover:text-[#6D28D9]"
+              }`}
+            >
+              <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
+            </button>
           </div>
         </div>
 

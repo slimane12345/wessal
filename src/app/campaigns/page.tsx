@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Megaphone, MapPin, Plus, Users, X, CheckCircle2, BadgeCheck } from "lucide-react";
+import { Megaphone, MapPin, Plus, Users, X, CheckCircle2, BadgeCheck, Sparkles } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { CONTENT_TYPES, formatMAD, MOROCCAN_CITIES, NICHES } from "@/lib/constants";
+import { CAMPAIGN_TEMPLATES, CampaignTemplate } from "@/lib/campaign-templates";
 import { trackCampaignCreated } from "@/lib/analytics";
 
 interface CampaignItem {
@@ -39,6 +40,16 @@ export default function CampaignsPage() {
   const [city, setCity] = useState("المغرب كامل");
   const [budget, setBudget] = useState("600");
   const [contentType, setContentType] = useState("UGC_VIDEO");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+
+  const applyTemplate = (tpl: CampaignTemplate) => {
+    setSelectedTemplateId(tpl.id);
+    setTitle(lang === "ar" ? tpl.titleAr : tpl.titleFr);
+    setDescription(lang === "ar" ? tpl.descriptionAr : tpl.descriptionFr);
+    setNiche(tpl.niche);
+    setContentType(tpl.contentType);
+    setBudget(String(tpl.suggestedBudget));
+  };
 
   // Apply form
   const [pitch, setPitch] = useState("");
@@ -220,13 +231,44 @@ export default function CampaignsPage() {
       {/* Create Campaign Modal */}
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h3 className="text-lg font-extrabold text-slate-900">{t.campaigns.createTitle}</h3>
               <button onClick={() => setShowCreate(false)} className="rounded-lg p-1 text-slate-400">
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {/* Sector Campaign Templates Picker */}
+            <div className="mt-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                {lang === "ar"
+                  ? "قوالب حملات جاهزة حسب القطاع (اضغط لتعبئة الحملة في ثانية):"
+                  : "Modèles de campagnes prêts par secteur (cliquez pour pré-remplir) :"}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {CAMPAIGN_TEMPLATES.map((tpl) => {
+                  const active = selectedTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => applyTemplate(tpl)}
+                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                        active
+                          ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                          : "border-emerald-200 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"
+                      }`}
+                    >
+                      <span>{tpl.icon}</span>
+                      <span>{lang === "ar" ? tpl.labelAr : tpl.labelFr}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <form onSubmit={handleCreate} className="mt-4 space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">{t.campaigns.campaignTitle}</label>
@@ -241,10 +283,10 @@ export default function CampaignsPage() {
                 <label className="mb-1 block text-xs font-bold text-slate-700">{t.campaigns.description}</label>
                 <textarea
                   required
-                  rows={3}
+                  rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-relaxed"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">

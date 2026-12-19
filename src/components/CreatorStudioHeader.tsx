@@ -17,6 +17,7 @@ import {
   Star,
   Clock,
   Sparkles,
+  UserCircle2,
 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { formatMAD } from "@/lib/constants";
@@ -156,6 +157,18 @@ export function CreatorStudioHeader({
 
           {/* Quick Studio Actions */}
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onGoToTab("profile")}
+              className="relative inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0F172A] shadow-md transition hover:bg-violet-50"
+            >
+              <UserCircle2 className="h-4 w-4 text-[#6D28D9]" />
+              {lang === "ar" ? "ملفي الشخصي والبورتفوليو" : "Mon Profil & Portfolio"}
+              {readinessPct < 100 && (
+                <span className="flex h-2 w-2 rounded-full bg-[#6D28D9] ring-2 ring-violet-200" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={onWithdraw}

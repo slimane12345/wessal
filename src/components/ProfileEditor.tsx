@@ -161,58 +161,78 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
       )}
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header & Public Profile Link */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          {avatarUrl ? (
-            <img
-              src={avatarUrl}
-              alt={name}
-              className="h-16 w-16 rounded-2xl border border-slate-200 object-cover"
-            />
-          ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-xl font-extrabold text-white">
-              {name ? name.slice(0, 2).toUpperCase() : <UserIcon className="h-7 w-7" />}
-            </div>
-          )}
-          <div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">
-              <Upload className="h-3.5 w-3.5" />
-              {avatarUploading ? t.dashboard.uploading : t.dashboard.uploadAvatar}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={avatarUploading}
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setAvatarUploading(true);
-                  const url = await uploadAsset(file, "avatars");
-                  if (url) setAvatarUrl(url);
-                  setAvatarUploading(false);
-                }}
+      <div className="overflow-hidden rounded-3xl border border-violet-200/80 bg-white shadow-sm">
+        <div className="h-16 bg-gradient-to-r from-[#0F172A] via-[#3B0764] to-[#6D28D9]" />
+        <div className="flex flex-col justify-between gap-4 px-6 pb-6 pt-0 sm:flex-row sm:items-end">
+          <div className="-mt-8 flex items-end gap-4">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={name}
+                className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow-md"
               />
-            </label>
-            <p className="mt-1 text-[11px] text-slate-400">JPG, PNG, WEBP (max 5 MB)</p>
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-white bg-gradient-to-br from-[#6D28D9] to-[#0F172A] text-2xl font-black text-[#A3E635] shadow-md">
+                {name ? name.slice(0, 2).toUpperCase() : <UserIcon className="h-8 w-8" />}
+              </div>
+            )}
+            <div className="pb-1">
+              <div className="text-base font-extrabold text-slate-900">
+                {name || (lang === "ar" ? "ملفك الشخصي" : "Votre profil")}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#6D28D9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-violet-800">
+                  <Upload className="h-3.5 w-3.5" />
+                  {avatarUploading ? t.dashboard.uploading : t.dashboard.uploadAvatar}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={avatarUploading}
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setAvatarUploading(true);
+                      const url = await uploadAsset(file, "avatars");
+                      if (url) setAvatarUrl(url);
+                      setAvatarUploading(false);
+                    }}
+                  />
+                </label>
+                <span className="text-[11px] text-slate-400">JPG, PNG, WEBP (max 5 MB)</span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        {user.role === "CREATOR" && cp && (
-          <Link
-            href={`/creators/${cp.id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            {t.dashboard.viewPublicProfile}
-          </Link>
-        )}
+          {user.role === "CREATOR" && cp && (
+            <Link
+              href={`/creators/${cp.id}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-extrabold text-[#6D28D9] transition hover:bg-violet-100"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              {t.dashboard.viewPublicProfile}
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Basic Info */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 className="text-base font-extrabold text-slate-900">
-          {lang === "ar" ? "المعلومات الأساسية" : "Informations générales"}
-        </h3>
+        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-xs font-black text-[#6D28D9]">
+            1
+          </span>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {lang === "ar" ? "المعلومات الشخصية والحساب البنكي" : "Informations personnelles & RIB"}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              {lang === "ar"
+                ? "أضف اسمك، مدينتك، رقم هاتفك وبيانات السحب البنكي لاستلام أرباحك."
+                : "Ajoutez votre nom, ville, téléphone et RIB pour recevoir vos paiements."}
+            </p>
+          </div>
+        </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">{t.auth.fullName}</label>
@@ -410,9 +430,26 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
 
           {/* Portfolio Manager */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="text-base font-extrabold text-slate-900">
-              {t.dashboard.portfolioManager}
-            </h3>
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-xs font-black text-[#6D28D9]">
+                  3
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {t.dashboard.portfolioManager}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {lang === "ar"
+                      ? "ارفع أفضل فيديوهاتك ليشاهدها البراند قبل طلب الباقة."
+                      : "Ajoutez vos meilleures vidéos pour convaincre les marques avant commande."}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-extrabold text-[#6D28D9]">
+                {portfolio.length} {lang === "ar" ? "أعمال" : "vidéos"}
+              </span>
+            </div>
 
             {user.creatorProfile?.isFoundingCreator ? (
               <div className="mt-3 rounded-2xl border border-violet-300 bg-gradient-to-r from-[#0F172A] to-[#4C1D95] px-4 py-3 text-xs text-white shadow-xs">
@@ -461,9 +498,25 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
                     className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-emerald-400">
-                        <Play className="h-4 w-4" />
-                      </div>
+                      {item.mediaUrl && /\.(mp4|webm|mov|m4v|mkv|3gp)(\?|$)/i.test(item.mediaUrl) ? (
+                        <video
+                          src={item.mediaUrl}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="h-12 w-12 shrink-0 rounded-xl bg-black object-cover ring-1 ring-slate-200"
+                        />
+                      ) : item.mediaUrl && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(item.mediaUrl) ? (
+                        <img
+                          src={item.mediaUrl}
+                          alt={item.title}
+                          className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#A3E635]">
+                          <Play className="h-4 w-4 fill-current" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <div className="truncate text-sm font-bold text-slate-900">
                           {item.title}
@@ -573,13 +626,18 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
       )}
 
       {/* Save Button */}
-      <div className="flex justify-end">
+      <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 sm:flex-row">
+        <p className="text-xs font-semibold text-slate-600">
+          {lang === "ar"
+            ? "تأكد من الضغط على حفظ التغييرات لتحديث ملفك العام وبورتفوليو الفيديو."
+            : "Cliquez sur enregistrer pour mettre à jour votre profil public et votre portfolio."}
+        </p>
         <button
           type="submit"
           disabled={saving || avatarUploading || mediaUploading}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6D28D9] px-7 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-violet-800 disabled:opacity-50 sm:w-auto"
         >
-          <Save className="h-4 w-4" />
+          <Save className="h-4 w-4 text-[#A3E635]" />
           {saving ? t.dashboard.savingProfile : t.dashboard.saveProfile}
         </button>
       </div>

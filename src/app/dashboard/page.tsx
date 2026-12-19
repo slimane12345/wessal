@@ -549,11 +549,16 @@ export default function DashboardPage() {
         )}
         <button
           onClick={() => setTab("profile")}
-          className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
-            tab === "profile" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition ${
+            tab === "profile"
+              ? "bg-[#6D28D9] text-white shadow-sm"
+              : user.role === "CREATOR"
+              ? "border border-violet-200 bg-violet-50/80 text-[#6D28D9] hover:bg-violet-100"
+              : "text-slate-600 hover:bg-slate-100"
           }`}
         >
-          {t.dashboard.myProfile}
+          <span>👤</span>
+          <span>{t.dashboard.myProfile}</span>
         </button>
         <button
           onClick={() => setTab("support")}

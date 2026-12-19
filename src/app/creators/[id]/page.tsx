@@ -30,8 +30,8 @@ import {
   CONTENT_TYPES,
   NICHES,
   USAGE_RIGHTS_OPTIONS,
-  getUsageRightsOption,
 } from "@/lib/constants";
+import type { UsageRightsConfig } from "@/lib/usage-rights";
 import { trackOrderCreated } from "@/lib/analytics";
 import { uploadPublicAsset } from "@/lib/client-upload";
 
@@ -89,6 +89,10 @@ export default function CreatorProfilePage() {
   const [selectedPkg, setSelectedPkg] = useState<ServicePkg | null>(null);
   const [brief, setBrief] = useState("");
   const [usageRights, setUsageRights] = useState<string>("ORGANIC_ONLY");
+  const [usageRightsConfig, setUsageRightsConfig] = useState<UsageRightsConfig>({
+    enabled: true,
+    options: USAGE_RIGHTS_OPTIONS.map((o) => ({ ...o, enabled: true })),
+  });
   const [briefImages, setBriefImages] = useState<string[]>([]);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +127,12 @@ export default function CreatorProfilePage() {
       .then((r) => r.json())
       .then((d) => setCreator(d.creator || null))
       .finally(() => setLoading(false));
+    fetch("/api/settings/usage-rights", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.config) setUsageRightsConfig(d.config);
+      })
+      .catch(() => {});
   }, [id]);
 
   const handleBook = async (e: React.FormEvent) => {
@@ -429,86 +439,101 @@ export default function CreatorProfilePage() {
 
             <form onSubmit={handleBook} className="mt-4 space-y-4">
               {(() => {
-                const rightsOpt = getUsageRightsOption(usageRights);
-                const rightsFee = Math.round(selectedPkg.price * rightsOpt.multiplier);
+                const activeOptions = usageRightsConfig.enabled
+                  ? usageRightsConfig.options.filter((o) => o.enabled)
+                  : [];
+                const selectedOpt =
+                  activeOptions.find((o) => o.id === usageRights) || activeOptions[0];
+                const rightsFee =
+                  usageRightsConfig.enabled && selectedOpt
+                    ? Math.round(selectedPkg.price * selectedOpt.multiplier)
+                    : 0;
                 const grandTotal = selectedPkg.price + rightsFee;
                 return (
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <div className="text-sm font-bold text-slate-900">
-                      {lang === "ar" ? selectedPkg.titleAr : selectedPkg.titleFr}
-                    </div>
-                    {rightsFee > 0 && (
-                      <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
-                        <span>{lang === "ar" ? "سعر الباقة + حقوق الاستخدام:" : "Pack + Droits d'usage :"}</span>
-                        <span className="font-bold text-slate-800">
-                          {formatMAD(selectedPkg.price, lang)} + {formatMAD(rightsFee, lang)}
-                        </span>
+                  <>
+                    <div className="rounded-2xl bg-slate-50 p-4">
+                      <div className="text-sm font-bold text-slate-900">
+                        {lang === "ar" ? selectedPkg.titleAr : selectedPkg.titleFr}
                       </div>
-                    )}
-                    <div className="mt-2 flex items-center justify-between text-sm">
-                      <span className="text-slate-600">{t.creators.totalToLock}:</span>
-                      <span className="text-lg font-extrabold text-[#6D28D9]">
-                        {formatMAD(grandTotal, lang)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                      <span>{t.dashboard.availableBalance}:</span>
-                      <span className="font-bold text-slate-800">
-                        {formatMAD(user?.walletBalance || 0, lang)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Usage Rights Selector */}
-              <div>
-                <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
-                  {lang === "ar"
-                    ? "مدة وحقوق استخدام الفيديو (Usage Rights):"
-                    : "Durée & Droits d'utilisation vidéo (Usage Rights) :"}
-                </label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {USAGE_RIGHTS_OPTIONS.map((opt) => {
-                    const active = usageRights === opt.id;
-                    const extraFee = Math.round(selectedPkg.price * opt.multiplier);
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setUsageRights(opt.id)}
-                        className={`rounded-xl border p-2.5 text-start transition ${
-                          active
-                            ? "border-[#6D28D9] bg-violet-50 ring-1 ring-[#6D28D9]"
-                            : "border-slate-200 bg-white hover:border-violet-300"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-extrabold text-slate-900">
-                            {opt[lang]}
+                      {rightsFee > 0 && (
+                        <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
+                          <span>
+                            {lang === "ar"
+                              ? "سعر الباقة + حقوق الاستخدام:"
+                              : "Pack + Droits d'usage :"}
                           </span>
-                          <span
-                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
-                              extraFee === 0
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-violet-100 text-[#6D28D9]"
-                            }`}
-                          >
-                            {extraFee === 0
-                              ? lang === "ar"
-                                ? "مشمول"
-                                : "Inclus"
-                              : `+${formatMAD(extraFee, lang)}`}
+                          <span className="font-bold text-slate-800">
+                            {formatMAD(selectedPkg.price, lang)} + {formatMAD(rightsFee, lang)}
                           </span>
                         </div>
-                        <p className="mt-1 text-[10px] leading-snug text-slate-500">
-                          {lang === "ar" ? opt.descAr : opt.descFr}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                      )}
+                      <div className="mt-2 flex items-center justify-between text-sm">
+                        <span className="text-slate-600">{t.creators.totalToLock}:</span>
+                        <span className="text-lg font-extrabold text-[#6D28D9]">
+                          {formatMAD(grandTotal, lang)}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                        <span>{t.dashboard.availableBalance}:</span>
+                        <span className="font-bold text-slate-800">
+                          {formatMAD(user?.walletBalance || 0, lang)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Usage Rights Selector (only shown when enabled in Admin Settings) */}
+                    {usageRightsConfig.enabled && activeOptions.length > 0 && (
+                      <div>
+                        <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
+                          {lang === "ar"
+                            ? "مدة وحقوق استخدام الفيديو (Usage Rights):"
+                            : "Durée & Droits d'utilisation vidéo (Usage Rights) :"}
+                        </label>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {activeOptions.map((opt) => {
+                            const active = (selectedOpt?.id || "ORGANIC_ONLY") === opt.id;
+                            const extraFee = Math.round(selectedPkg.price * opt.multiplier);
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setUsageRights(opt.id)}
+                                className={`rounded-xl border p-2.5 text-start transition ${
+                                  active
+                                    ? "border-[#6D28D9] bg-violet-50 ring-1 ring-[#6D28D9]"
+                                    : "border-slate-200 bg-white hover:border-violet-300"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-extrabold text-slate-900">
+                                    {opt[lang]}
+                                  </span>
+                                  <span
+                                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                      extraFee === 0
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : "bg-violet-100 text-[#6D28D9]"
+                                    }`}
+                                  >
+                                    {extraFee === 0
+                                      ? lang === "ar"
+                                        ? "مشمول"
+                                        : "Inclus"
+                                      : `+${formatMAD(extraFee, lang)}`}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                                  {lang === "ar" ? opt.descAr : opt.descFr}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* Smart Brief Generator */}
               <BriefGenerator

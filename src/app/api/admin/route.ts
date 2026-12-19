@@ -3,6 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPlatformSettings } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { autoApproveExpiredOrders } from "@/lib/auto-approve";
+import {
+  getUsageRightsConfigFromDb,
+  sanitizeUsageRightsConfig,
+  USAGE_RIGHTS_SETTING_KEY,
+} from "@/lib/usage-rights";
 
 export async function GET() {
   try {
@@ -142,6 +147,7 @@ export async function GET() {
       disputedOrders,
       recentOrders: orders.slice(0, 15),
       settings,
+      usageRightsConfig: await getUsageRightsConfigFromDb(),
     });
   } catch (err) {
     console.error("GET admin error:", err);
@@ -614,6 +620,16 @@ export async function PATCH(req: Request) {
         throw txErr;
       }
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "UPDATE_USAGE_RIGHTS") {
+      const sanitized = sanitizeUsageRightsConfig(body.config);
+      await prisma.platformSetting.upsert({
+        where: { key: USAGE_RIGHTS_SETTING_KEY },
+        update: { value: JSON.stringify(sanitized) },
+        create: { key: USAGE_RIGHTS_SETTING_KEY, value: JSON.stringify(sanitized) },
+      });
+      return NextResponse.json({ ok: true, usageRightsConfig: sanitized });
     }
 
     if (action === "UPDATE_SETTINGS") {

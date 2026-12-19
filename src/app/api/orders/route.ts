@@ -4,7 +4,7 @@ import { getCurrentUser, getCommissionRate } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { autoApproveExpiredOrders } from "@/lib/auto-approve";
 import { isTrustedUploadUrl } from "@/lib/storage";
-import { getUsageRightsOption } from "@/lib/constants";
+import { getUsageRightsConfigFromDb } from "@/lib/usage-rights";
 
 export async function GET() {
   try {
@@ -90,8 +90,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Package not found" }, { status: 404 });
     }
 
-    const rightsOpt = getUsageRightsOption(usageRights);
-    const usageRightsFee = Math.round(pkg.price * rightsOpt.multiplier);
+    const rightsConfig = await getUsageRightsConfigFromDb();
+    let selectedRightsId = "ORGANIC_ONLY";
+    let usageRightsFee = 0;
+
+    if (rightsConfig.enabled) {
+      const enabledOptions = rightsConfig.options.filter((o) => o.enabled);
+      const matched =
+        enabledOptions.find((o) => o.id === usageRights) || enabledOptions[0];
+      if (matched) {
+        selectedRightsId = matched.id;
+        usageRightsFee = Math.round(pkg.price * matched.multiplier);
+      }
+    }
+
     const amount = pkg.price + usageRightsFee;
     const commissionRate = await getCommissionRate();
     const commissionAmount = Math.round(amount * commissionRate * 100) / 100;
@@ -119,7 +131,7 @@ export async function POST(req: Request) {
             title: pkg.titleAr,
             brief: brief.trim(),
             briefAttachmentsJson: JSON.stringify(safeAttachments),
-            usageRights: rightsOpt.id,
+            usageRights: selectedRightsId,
             usageRightsFee,
             maxRevisions: pkg.revisions ?? 2,
             amount,

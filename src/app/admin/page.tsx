@@ -32,6 +32,7 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { formatMAD } from "@/lib/constants";
+import type { UsageRightsConfig } from "@/lib/usage-rights";
 import OrderChatModal from "@/components/OrderChatModal";
 
 interface AdminData {
@@ -150,6 +151,7 @@ interface AdminData {
     _count?: { messages: number };
   }>;
   settings: Record<string, string>;
+  usageRightsConfig?: UsageRightsConfig;
 }
 
 export default function AdminPage() {
@@ -163,6 +165,7 @@ export default function AdminPage() {
   const [bankName, setBankName] = useState("CIH Bank");
   const [bankRib, setBankRib] = useState("");
   const [bankHolder, setBankHolder] = useState("");
+  const [usageRightsConfig, setUsageRightsConfig] = useState<UsageRightsConfig | null>(null);
   const [reviewCreator, setReviewCreator] = useState<AdminData["creators"][number] | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [reviewTx, setReviewTx] = useState<AdminData["transactions"][number] | null>(null);
@@ -189,6 +192,9 @@ export default function AdminPage() {
       setBankName(json.settings.bank_name || "CIH Bank");
       setBankRib(json.settings.bank_rib || "");
       setBankHolder(json.settings.bank_holder || "");
+      if (json.usageRightsConfig) {
+        setUsageRightsConfig(json.usageRightsConfig);
+      }
     }
   }, []);
 
@@ -739,69 +745,286 @@ export default function AdminPage() {
 
       {/* TAB: SETTINGS */}
       {tab === "settings" && (
-        <div className="mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center gap-2 font-extrabold text-slate-900">
-            <Settings className="h-5 w-5 text-emerald-600" />
-            {t.admin.settingsTitle}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              adminPatch(
-                {
-                  action: "UPDATE_SETTINGS",
-                  commission_rate: commissionRate,
-                  bank_name: bankName,
-                  bank_rib: bankRib,
-                  bank_holder: bankHolder,
-                },
-                lang === "ar" ? "تم حفظ الإعدادات بنجاح!" : "Paramètres enregistrés !"
-              );
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">{t.admin.commissionRate}</label>
-              <input
-                type="number"
-                min={1}
-                max={40}
-                value={commissionRate}
-                onChange={(e) => setCommissionRate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold"
-              />
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          {/* General Platform Settings */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
+            <div className="mb-4 flex items-center gap-2 font-extrabold text-slate-900">
+              <Settings className="h-5 w-5 text-[#6D28D9]" />
+              {t.admin.settingsTitle}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">{t.dashboard.bankName}</label>
-              <input
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Bank Holder</label>
-              <input
-                value={bankHolder}
-                onChange={(e) => setBankHolder(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Platform RIB</label>
-              <input
-                value={bankRib}
-                onChange={(e) => setBankRib(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                adminPatch(
+                  {
+                    action: "UPDATE_SETTINGS",
+                    commission_rate: commissionRate,
+                    bank_name: bankName,
+                    bank_rib: bankRib,
+                    bank_holder: bankHolder,
+                  },
+                  lang === "ar" ? "تم حفظ الإعدادات بنجاح!" : "Paramètres enregistrés !"
+                );
+              }}
+              className="space-y-4"
             >
-              {t.admin.saveSettings}
-            </button>
-          </form>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">{t.admin.commissionRate}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={40}
+                  value={commissionRate}
+                  onChange={(e) => setCommissionRate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">{t.dashboard.bankName}</label>
+                <input
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Bank Holder</label>
+                <input
+                  value={bankHolder}
+                  onChange={(e) => setBankHolder(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Platform RIB</label>
+                <input
+                  value={bankRib}
+                  onChange={(e) => setBankRib(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#6D28D9] px-6 py-2.5 text-sm font-bold text-white hover:bg-violet-800"
+              >
+                {t.admin.saveSettings}
+              </button>
+            </form>
+          </div>
+
+          {/* Usage Rights Feature Settings */}
+          {usageRightsConfig && (
+            <div className="rounded-2xl border border-violet-200 bg-white p-6 shadow-sm lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-[#6D28D9]">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      {lang === "ar"
+                        ? "إعدادات حقوق استخدام الفيديو (Usage Rights)"
+                        : "Paramètres des droits d'utilisation (Usage Rights)"}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {lang === "ar"
+                        ? "تحكّم في تفعيل الميزة بالكامل، ونسبة كل ترخيص، وتفاصيله الظاهرة للبراندات."
+                        : "Activez/désactivez la fonctionnalité et personnalisez chaque licence et son pourcentage."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Master Toggle */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUsageRightsConfig((prev) =>
+                      prev ? { ...prev, enabled: !prev.enabled } : prev
+                    )
+                  }
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                    usageRightsConfig.enabled
+                      ? "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+                      : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                  }`}
+                >
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      usageRightsConfig.enabled ? "bg-[#A3E635]" : "bg-slate-500"
+                    }`}
+                  />
+                  {usageRightsConfig.enabled
+                    ? lang === "ar"
+                      ? "الميزة مفعّلة (ON)"
+                      : "Activée (ON)"
+                    : lang === "ar"
+                    ? "الميزة موقوفة (OFF)"
+                    : "Désactivée (OFF)"}
+                </button>
+              </div>
+
+              {!usageRightsConfig.enabled && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                  {lang === "ar"
+                    ? "⚠️ الميزة موقوفة حالياً: لن يظهر اختيار حقوق الاستخدام للبراندات عند الحجز، وسيُحسب سعر الباقة الأساسي فقط."
+                    : "⚠️ Désactivée : les marques ne verront pas les options de droits d'usage lors de la réservation."}
+                </div>
+              )}
+
+              <div className={`mt-4 space-y-3 ${!usageRightsConfig.enabled ? "opacity-60" : ""}`}>
+                {usageRightsConfig.options.map((opt, idx) => {
+                  const isBase = opt.id === "ORGANIC_ONLY";
+                  const pct = Math.round(opt.multiplier * 100);
+                  return (
+                    <div
+                      key={opt.id}
+                      className={`rounded-2xl border p-4 transition ${
+                        opt.enabled
+                          ? "border-slate-200 bg-slate-50/70"
+                          : "border-dashed border-slate-200 bg-slate-50/30 opacity-65"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-[#A3E635]">
+                            {opt.id}
+                          </span>
+                          {isBase && (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              {lang === "ar" ? "الخيار الأساسي (مشمول)" : "Base incluse"}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          {!isBase && (
+                            <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                              <span>{lang === "ar" ? "النسبة (%):" : "Taux (%) :"}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={200}
+                                value={pct}
+                                onChange={(e) => {
+                                  const nextPct = Math.max(0, Math.min(200, Number(e.target.value) || 0));
+                                  setUsageRightsConfig((prev) => {
+                                    if (!prev) return prev;
+                                    const nextOpts = [...prev.options];
+                                    nextOpts[idx] = { ...opt, multiplier: nextPct / 100 };
+                                    return { ...prev, options: nextOpts };
+                                  });
+                                }}
+                                className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-center font-mono text-xs font-extrabold text-[#6D28D9]"
+                              />
+                            </label>
+                          )}
+
+                          {!isBase && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setUsageRightsConfig((prev) => {
+                                  if (!prev) return prev;
+                                  const nextOpts = [...prev.options];
+                                  nextOpts[idx] = { ...opt, enabled: !opt.enabled };
+                                  return { ...prev, options: nextOpts };
+                                })
+                              }
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                                opt.enabled
+                                  ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                                  : "bg-slate-200 text-slate-600 hover:bg-slate-300"
+                              }`}
+                            >
+                              {opt.enabled
+                                ? lang === "ar"
+                                  ? "مفعّل ✓"
+                                  : "Actif ✓"
+                                : lang === "ar"
+                                ? "موقوف"
+                                : "Inactif"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <input
+                          value={opt.ar}
+                          onChange={(e) =>
+                            setUsageRightsConfig((prev) => {
+                              if (!prev) return prev;
+                              const nextOpts = [...prev.options];
+                              nextOpts[idx] = { ...opt, ar: e.target.value };
+                              return { ...prev, options: nextOpts };
+                            })
+                          }
+                          placeholder="العنوان بالعربية"
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                        />
+                        <input
+                          value={opt.fr}
+                          onChange={(e) =>
+                            setUsageRightsConfig((prev) => {
+                              if (!prev) return prev;
+                              const nextOpts = [...prev.options];
+                              nextOpts[idx] = { ...opt, fr: e.target.value };
+                              return { ...prev, options: nextOpts };
+                            })
+                          }
+                          placeholder="Titre en français"
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                        />
+                        <input
+                          value={opt.descAr}
+                          onChange={(e) =>
+                            setUsageRightsConfig((prev) => {
+                              if (!prev) return prev;
+                              const nextOpts = [...prev.options];
+                              nextOpts[idx] = { ...opt, descAr: e.target.value };
+                              return { ...prev, options: nextOpts };
+                            })
+                          }
+                          placeholder="الوصف بالعربية"
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-600"
+                        />
+                        <input
+                          value={opt.descFr}
+                          onChange={(e) =>
+                            setUsageRightsConfig((prev) => {
+                              if (!prev) return prev;
+                              const nextOpts = [...prev.options];
+                              nextOpts[idx] = { ...opt, descFr: e.target.value };
+                              return { ...prev, options: nextOpts };
+                            })
+                          }
+                          placeholder="Description en français"
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-600"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminPatch(
+                      { action: "UPDATE_USAGE_RIGHTS", config: usageRightsConfig },
+                      lang === "ar"
+                        ? "✅ تم حفظ إعدادات حقوق الاستخدام بنجاح!"
+                        : "✅ Paramètres des droits d'utilisation enregistrés !"
+                    )
+                  }
+                  className="rounded-xl bg-[#6D28D9] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-violet-800"
+                >
+                  {lang === "ar" ? "حفظ إعدادات حقوق الاستخدام" : "Enregistrer les droits d'usage"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

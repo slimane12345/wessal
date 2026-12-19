@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Search, SlidersHorizontal, BadgeCheck } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { CreatorCard, CreatorCardData } from "@/components/CreatorCard";
+import { SmartMatchWidget } from "@/components/SmartMatchWidget";
 import { MOROCCAN_CITIES, NICHES } from "@/lib/constants";
 
 export default function CreatorsPage() {
@@ -42,10 +43,13 @@ export default function CreatorsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-extrabold text-slate-900">{t.creators.title}</h1>
         <p className="mt-1 text-slate-600">{t.creators.subtitle}</p>
       </div>
+
+      {/* Smart Matching Widget */}
+      <SmartMatchWidget />
 
       {/* Filters Bar */}
       <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

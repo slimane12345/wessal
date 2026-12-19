@@ -320,7 +320,14 @@ export default function AgencyDashboardTab({
                     {lang === "ar" ? "الطلبات" : "Commandes"}
                   </button>
                   <Link
-                    href="/creators"
+                    href={`/creators?clientBrandId=${b.id}`}
+                    onClick={() => {
+                      try {
+                        sessionStorage.setItem("wessal_active_client_brand", b.id);
+                      } catch {
+                        // ignore
+                      }
+                    }}
                     className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#6D28D9] px-3 py-2 text-xs font-bold text-white hover:bg-violet-800"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-[#A3E635]" />

@@ -158,7 +158,17 @@ export default function CreatorProfilePage() {
     fetch("/api/agency/brands", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.brands) setClientBrands(d.brands);
+        if (d?.brands) {
+          setClientBrands(d.brands);
+          try {
+            const activeId = sessionStorage.getItem("wessal_active_client_brand");
+            if (activeId && d.brands.some((b: { id: string }) => b.id === activeId)) {
+              setSelectedClientBrandId(activeId);
+            }
+          } catch {
+            // ignore
+          }
+        }
       })
       .catch(() => {});
   }, [user?.role]);
@@ -191,6 +201,11 @@ export default function CreatorProfilePage() {
         return;
       }
       trackOrderCreated(selectedPkg.price, data.order?.id);
+      try {
+        sessionStorage.removeItem("wessal_active_client_brand");
+      } catch {
+        // ignore
+      }
       await refreshUser();
       setSuccess(
         lang === "ar"

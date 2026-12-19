@@ -635,10 +635,32 @@ export default function DashboardPage() {
                         {t.status[ord.status as keyof typeof t.status] || ord.status}
                       </span>
                       <span className="text-xs font-medium text-slate-400">#{ord.id.slice(-6)}</span>
-                      {ord.clientBrand && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-bold text-[#A3E635]">
-                          🏢 {ord.clientBrand.name}
-                        </span>
+                      {user.role === "BRAND" && agencyBrands.length > 0 ? (
+                        <select
+                          value={ord.clientBrand?.id || ""}
+                          onChange={(e) =>
+                            handleOrderAction(ord.id, "ASSIGN_CLIENT_BRAND", {
+                              clientBrandId: e.target.value,
+                            })
+                          }
+                          className="rounded-full border border-violet-300 bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-bold text-[#A3E635] focus:outline-none"
+                          title={lang === "ar" ? "تخصيص الطلب لعلامة تجارية" : "Attribuer à une marque"}
+                        >
+                          <option value="" className="bg-white text-slate-800">
+                            {lang === "ar" ? "🏢 تخصيص لعلامة..." : "🏢 Assigner marque..."}
+                          </option>
+                          {agencyBrands.map((b) => (
+                            <option key={b.id} value={b.id} className="bg-white text-slate-900">
+                              🏢 {b.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        ord.clientBrand && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-bold text-[#A3E635]">
+                            🏢 {ord.clientBrand.name}
+                          </span>
+                        )
                       )}
                       {ord.usageRights && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9] border border-violet-200">

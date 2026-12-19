@@ -13,11 +13,34 @@ export async function PATCH(
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await context.params;
-    const { action, deliverableUrl, deliverableNotes, disputeReason, revisionNote } =
+    const { action, deliverableUrl, deliverableNotes, disputeReason, revisionNote, clientBrandId } =
       await req.json();
 
     const order = await prisma.order.findUnique({ where: { id } });
     if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+
+    // Brand/Agency assigns or changes Client Brand on an order
+    if (action === "ASSIGN_CLIENT_BRAND") {
+      if (order.brandId !== user.id) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      let nextClientBrandId: string | null = null;
+      if (typeof clientBrandId === "string" && clientBrandId.trim()) {
+        const owned = await prisma.clientBrand.findFirst({
+          where: { id: clientBrandId.trim(), ownerId: user.id },
+          select: { id: true },
+        });
+        if (!owned) {
+          return NextResponse.json({ error: "Client brand not found" }, { status: 404 });
+        }
+        nextClientBrandId = owned.id;
+      }
+      const updated = await prisma.order.update({
+        where: { id },
+        data: { clientBrandId: nextClientBrandId },
+      });
+      return NextResponse.json({ order: updated });
+    }
 
     // Creator accepts PENDING order
     if (action === "ACCEPT") {

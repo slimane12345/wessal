@@ -21,6 +21,7 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { VideoPortfolioGallery } from "@/components/VideoPortfolioGallery";
+import { BriefGenerator } from "@/components/BriefGenerator";
 import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
 import { trackOrderCreated } from "@/lib/analytics";
 import { uploadPublicAsset } from "@/lib/client-upload";
@@ -388,17 +389,23 @@ export default function CreatorProfilePage() {
                 </div>
               </div>
 
+              {/* Smart Brief Generator */}
+              <BriefGenerator
+                packageTitle={lang === "ar" ? selectedPkg.titleAr : selectedPkg.titleFr}
+                onGenerate={(generated) => setBrief(generated)}
+              />
+
               <div>
                 <label className="mb-1.5 block text-sm font-bold text-slate-700">
                   {t.creators.briefLabel}
                 </label>
                 <textarea
                   required
-                  rows={4}
+                  rows={5}
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
                   placeholder={t.creators.briefPlaceholder}
-                  className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 p-3 text-sm leading-relaxed focus:border-[#6D28D9] focus:outline-none"
                 />
               </div>
 

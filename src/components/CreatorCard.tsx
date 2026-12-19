@@ -2,10 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Star, Users, Sparkles, Play, Bookmark } from "lucide-react";
+import { BadgeCheck, MapPin, Star, Users, Sparkles, Play, Bookmark, Award } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { useShortlist } from "./ShortlistProvider";
 import { formatFollowers, formatMAD, NICHES } from "@/lib/constants";
+import type { CreatorScoreResult } from "@/lib/creator-score";
 
 export interface CreatorCardData {
   id: string;
@@ -21,6 +22,7 @@ export interface CreatorCardData {
   reviewsCount: number;
   completedOrders: number;
   portfolioJson?: string;
+  creatorScore?: CreatorScoreResult;
   user: {
     id: string;
     name: string;
@@ -144,6 +146,21 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635]">
               <Play className="h-2.5 w-2.5 fill-current" />
               {portfolioCount} {lang === "ar" ? "فيديو" : "vidéos"}
+            </span>
+          )}
+          {creator.creatorScore && (
+            <span
+              title={lang === "ar" ? "تقييم الأداء الحقيقي على وصال" : "Score de performance réel Wessal"}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                creator.creatorScore.score >= 85
+                  ? "bg-lime-100 text-slate-950 ring-1 ring-lime-400/60"
+                  : creator.creatorScore.score >= 70
+                  ? "bg-violet-100 text-[#6D28D9]"
+                  : "bg-slate-100 text-slate-700"
+              }`}
+            >
+              <Award className="h-3 w-3" />
+              Score {creator.creatorScore.score}/100
             </span>
           )}
         </div>

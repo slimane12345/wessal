@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { computeCreatorScore } from "@/lib/creator-score";
 
 export async function GET(req: Request) {
   try {
@@ -46,7 +47,58 @@ export async function GET(req: Request) {
         })
       : profiles;
 
-    return NextResponse.json({ creators: filtered });
+    // Fetch real order performance stats for listed creators in 1 batch query
+    const userIds = filtered.map((p) => p.userId);
+    const orders =
+      userIds.length > 0
+        ? await prisma.order.findMany({
+            where: { creatorId: { in: userIds } },
+            select: { creatorId: true, status: true, revisionsUsed: true },
+          })
+        : [];
+
+    const statsByCreator = new Map<
+      string,
+      {
+        totalOrders: number;
+        completedOrders: number;
+        disputedOrders: number;
+        cancelledOrders: number;
+        totalRevisionsUsed: number;
+      }
+    >();
+
+    for (const o of orders) {
+      const cur = statsByCreator.get(o.creatorId) || {
+        totalOrders: 0,
+        completedOrders: 0,
+        disputedOrders: 0,
+        cancelledOrders: 0,
+        totalRevisionsUsed: 0,
+      };
+      cur.totalOrders += 1;
+      if (o.status === "COMPLETED") cur.completedOrders += 1;
+      if (o.status === "DISPUTED") cur.disputedOrders += 1;
+      if (o.status === "CANCELLED") cur.cancelledOrders += 1;
+      cur.totalRevisionsUsed += o.revisionsUsed || 0;
+      statsByCreator.set(o.creatorId, cur);
+    }
+
+    const enriched = filtered.map((p) => ({
+      ...p,
+      creatorScore: computeCreatorScore({
+        isVerified: p.user.isVerified,
+        rating: p.rating,
+        reviewsCount: p.reviewsCount,
+        completedOrders: p.completedOrders,
+        engagementRate: p.engagementRate,
+        portfolioJson: p.portfolioJson,
+        packagesCount: p.packages.length,
+        orderStats: statsByCreator.get(p.userId),
+      }),
+    }));
+
+    return NextResponse.json({ creators: enriched });
   } catch (err) {
     console.error("GET creators error:", err);
     return NextResponse.json({ error: "Failed to load creators" }, { status: 500 });

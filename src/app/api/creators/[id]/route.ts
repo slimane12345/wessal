@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { computeCreatorScore } from "@/lib/creator-score";
 
 export async function GET(
   _req: Request,
@@ -37,7 +38,31 @@ export async function GET(
       return NextResponse.json({ error: "Creator not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ creator: profile });
+    const creatorOrders = await prisma.order.findMany({
+      where: { creatorId: profile.userId },
+      select: { status: true, revisionsUsed: true },
+    });
+
+    const orderStats = {
+      totalOrders: creatorOrders.length,
+      completedOrders: creatorOrders.filter((o) => o.status === "COMPLETED").length,
+      disputedOrders: creatorOrders.filter((o) => o.status === "DISPUTED").length,
+      cancelledOrders: creatorOrders.filter((o) => o.status === "CANCELLED").length,
+      totalRevisionsUsed: creatorOrders.reduce((s, o) => s + (o.revisionsUsed || 0), 0),
+    };
+
+    const creatorScore = computeCreatorScore({
+      isVerified: profile.user.isVerified,
+      rating: profile.rating,
+      reviewsCount: profile.reviewsCount,
+      completedOrders: profile.completedOrders,
+      engagementRate: profile.engagementRate,
+      portfolioJson: profile.portfolioJson,
+      packagesCount: profile.packages.length,
+      orderStats,
+    });
+
+    return NextResponse.json({ creator: { ...profile, creatorScore } });
   } catch (err) {
     console.error("GET creator detail error:", err);
     return NextResponse.json({ error: "Failed to load creator" }, { status: 500 });

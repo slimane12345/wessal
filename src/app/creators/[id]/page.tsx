@@ -18,12 +18,14 @@ import {
   ImagePlus,
   Loader2,
   Bookmark,
+  Award,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { useShortlist } from "@/components/ShortlistProvider";
 import { VideoPortfolioGallery } from "@/components/VideoPortfolioGallery";
 import { BriefGenerator } from "@/components/BriefGenerator";
+import type { CreatorScoreResult } from "@/lib/creator-score";
 import {
   formatFollowers,
   formatMAD,
@@ -75,6 +77,7 @@ interface CreatorDetail {
     }>;
   };
   packages: ServicePkg[];
+  creatorScore?: CreatorScoreResult;
 }
 
 export default function CreatorProfilePage() {
@@ -266,6 +269,88 @@ export default function CreatorProfilePage() {
         <p className="mt-6 text-sm leading-relaxed text-slate-700 sm:text-base">
           {lang === "ar" ? creator.bioAr : creator.bioFr}
         </p>
+
+        {/* Real-Performance Wessal Creator Score Card */}
+        {creator.creatorScore && (
+          <div className="mt-6 rounded-2xl border border-violet-200/80 bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#3B0764] p-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#6D28D9] text-[#A3E635] ring-2 ring-[#A3E635]/40">
+                  <Award className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-extrabold text-white sm:text-base">
+                      {lang === "ar"
+                        ? "تقييم الأداء الحقيقي (Wessal Creator Score)"
+                        : "Score de performance réel (Wessal Creator Score)"}
+                    </h3>
+                    <span className="rounded-full bg-[#A3E635] px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                      {lang === "ar" ? creator.creatorScore.tierAr : creator.creatorScore.tierFr}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-300">
+                    {lang === "ar"
+                      ? `معدل إتمام الطلبات: ${creator.creatorScore.completionRate}% • متوسط التعديلات: ${creator.creatorScore.avgRevisions} لكل طلب`
+                      : `Taux de complétion : ${creator.creatorScore.completionRate}% • Moy. révisions : ${creator.creatorScore.avgRevisions}/cmd`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-baseline gap-1 rounded-2xl bg-white/10 px-4 py-2 ring-1 ring-white/15">
+                <span className="text-3xl font-black text-[#A3E635]">
+                  {creator.creatorScore.score}
+                </span>
+                <span className="text-xs font-bold text-slate-300">/100</span>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-5">
+              {[
+                {
+                  label: lang === "ar" ? "جودة التقييم" : "Qualité",
+                  val: creator.creatorScore.breakdown.quality,
+                  max: 30,
+                },
+                {
+                  label: lang === "ar" ? "الالتزام والموثوقية" : "Fiabilité",
+                  val: creator.creatorScore.breakdown.reliability,
+                  max: 25,
+                },
+                {
+                  label: lang === "ar" ? "التوثيق والبورتفوليو" : "KYC & Portfolio",
+                  val: creator.creatorScore.breakdown.trustAndPortfolio,
+                  max: 20,
+                },
+                {
+                  label: lang === "ar" ? "التفاعل الحقيقي" : "Engagement",
+                  val: creator.creatorScore.breakdown.engagement,
+                  max: 15,
+                },
+                {
+                  label: lang === "ar" ? "الخبرة على وصال" : "Expérience",
+                  val: creator.creatorScore.breakdown.experience,
+                  max: 10,
+                },
+              ].map((m, idx) => (
+                <div key={idx} className="rounded-xl bg-white/5 p-2.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="truncate font-semibold text-slate-300">{m.label}</span>
+                    <span className="font-mono font-extrabold text-[#A3E635]">
+                      {m.val}/{m.max}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-[#A3E635]"
+                      style={{ width: `${Math.round((m.val / m.max) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
           <button

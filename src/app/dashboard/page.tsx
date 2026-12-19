@@ -692,6 +692,22 @@ export default function DashboardPage() {
                                   </span>
                                 </div>
                                 <p className="mt-1 whitespace-pre-wrap text-slate-600">{rev.note}</p>
+                                {!rev.resolvedAt && user.role === "CREATOR" && ord.status === "IN_PROGRESS" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDelUrl("");
+                                      setDelNotes("");
+                                      setDeliverOrder(ord);
+                                    }}
+                                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#6D28D9] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-violet-800"
+                                  >
+                                    <Upload className="h-3.5 w-3.5" />
+                                    {lang === "ar"
+                                      ? `رفع وإرسال الفيديو المعدّل (التعديل #${rev.round})`
+                                      : `Téléverser la vidéo révisée (#${rev.round})`}
+                                  </button>
+                                )}
                               </div>
                             ))}
                           </div>
@@ -847,10 +863,27 @@ export default function DashboardPage() {
 
                     {user.role === "CREATOR" && ["PENDING", "IN_PROGRESS"].includes(ord.status) && (
                       <button
-                        onClick={() => setDeliverOrder(ord)}
-                        className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                        onClick={() => {
+                          setDelUrl("");
+                          setDelNotes("");
+                          setDeliverOrder(ord);
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white ${
+                          (ord.revisionsUsed ?? 0) > 0
+                            ? "bg-[#6D28D9] hover:bg-violet-800"
+                            : "bg-indigo-600 hover:bg-indigo-700"
+                        }`}
                       >
-                        {t.dashboard.deliverOrder}
+                        {(ord.revisionsUsed ?? 0) > 0 ? (
+                          <>
+                            <Upload className="h-3.5 w-3.5" />
+                            {lang === "ar"
+                              ? `رفع الفيديو المعدّل (#${ord.revisionsUsed})`
+                              : `Livrer la révision (#${ord.revisionsUsed})`}
+                          </>
+                        ) : (
+                          t.dashboard.deliverOrder
+                        )}
                       </button>
                     )}
 
@@ -1256,12 +1289,41 @@ export default function DashboardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h3 className="text-lg font-extrabold text-slate-900">{t.dashboard.deliverOrder}</h3>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {(deliverOrder.revisionsUsed ?? 0) > 0
+                  ? lang === "ar"
+                    ? `إرسال الفيديو المعدّل (التعديل #${deliverOrder.revisionsUsed})`
+                    : `Livrer la vidéo révisée (#${deliverOrder.revisionsUsed})`
+                  : t.dashboard.deliverOrder}
+              </h3>
               <button onClick={() => setDeliverOrder(null)} className="p-1 text-slate-400">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleDeliverSubmit} className="mt-4 space-y-4">
+              {(() => {
+                if (!deliverOrder.revisionsUsed) return null;
+                let latestNote = "";
+                try {
+                  const arr = JSON.parse(deliverOrder.revisionHistoryJson || "[]");
+                  if (Array.isArray(arr) && arr.length > 0) {
+                    latestNote = arr[arr.length - 1]?.note || "";
+                  }
+                } catch {
+                  latestNote = "";
+                }
+                if (!latestNote) return null;
+                return (
+                  <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-950">
+                    <div className="font-extrabold text-[#6D28D9]">
+                      {lang === "ar"
+                        ? `🔄 ملاحظات التعديل المطلوبة من البراند (#${deliverOrder.revisionsUsed}):`
+                        : `🔄 Retouches demandées par la marque (#${deliverOrder.revisionsUsed}) :`}
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-slate-700">{latestNote}</p>
+                  </div>
+                );
+              })()}
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] font-semibold text-emerald-900">
                 {lang === "ar"
                   ? "🔒 حماية المؤثر: عند رفع الفيديو مباشرة عبر وصال، يظهر للبراند كمعاينة محمية بعلامة مائية بدون تحميل حتى يصادق على الطلب، وإذا لم يرد خلال 72 ساعة تصلك أرباحك تلقائياً!"

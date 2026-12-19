@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Star, Users, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Star, Users, Sparkles, Play } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { formatFollowers, formatMAD, NICHES } from "@/lib/constants";
 
@@ -19,20 +19,22 @@ export interface CreatorCardData {
   rating: number;
   reviewsCount: number;
   completedOrders: number;
+  portfolioJson?: string;
   user: {
     id: string;
     name: string;
     city: string | null;
     isVerified: boolean;
+    avatarUrl?: string | null;
   };
 }
 
 const AVATAR_GRADIENTS = [
-  "from-emerald-500 to-teal-700",
-  "from-indigo-500 to-violet-700",
-  "from-amber-500 to-orange-600",
-  "from-rose-500 to-pink-700",
-  "from-cyan-500 to-blue-700",
+  "from-[#6D28D9] to-indigo-800",
+  "from-slate-800 to-[#6D28D9]",
+  "from-violet-600 to-fuchsia-700",
+  "from-indigo-600 to-violet-700",
+  "from-[#0F172A] to-violet-800",
 ];
 
 export function CreatorCard({ creator }: { creator: CreatorCardData }) {
@@ -47,6 +49,14 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
     .toUpperCase();
   const gradient = AVATAR_GRADIENTS[creator.user.name.length % AVATAR_GRADIENTS.length];
 
+  let portfolioCount = 0;
+  try {
+    const parsed = JSON.parse(creator.portfolioJson || "[]");
+    if (Array.isArray(parsed)) portfolioCount = parsed.length;
+  } catch {
+    portfolioCount = 0;
+  }
+
   const typeLabel =
     creator.creatorType === "UGC"
       ? t.creators.typeUgc
@@ -55,21 +65,29 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
       : t.creators.typeBoth;
 
   return (
-    <div className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-md">
+    <div className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-md">
       <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-base font-extrabold text-white shadow-sm`}
-            >
-              {initials}
-            </div>
+            {creator.user.avatarUrl ? (
+              <img
+                src={creator.user.avatarUrl}
+                alt={creator.user.name}
+                className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-slate-200"
+              />
+            ) : (
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-base font-extrabold text-white shadow-sm`}
+              >
+                {initials}
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-1.5">
                 <h3 className="font-bold text-slate-900">{creator.user.name}</h3>
                 {creator.user.isVerified && (
-                  <BadgeCheck className="h-4 w-4 text-emerald-600" aria-label={t.featured.verified} />
+                  <BadgeCheck className="h-4 w-4 text-[#6D28D9]" aria-label={t.featured.verified} />
                 )}
               </div>
               <p className="text-xs font-medium text-slate-500">@{creator.handle}</p>
@@ -84,7 +102,7 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
 
         {/* Tags */}
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">
             <Sparkles className="h-3 w-3" />
             {typeLabel}
           </span>
@@ -95,6 +113,12 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
               <MapPin className="h-3 w-3" />
               {creator.user.city}
+            </span>
+          )}
+          {portfolioCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635]">
+              <Play className="h-2.5 w-2.5 fill-current" />
+              {portfolioCount} {lang === "ar" ? "فيديو" : "vidéos"}
             </span>
           )}
         </div>
@@ -109,12 +133,12 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
       <div className="mt-5 border-t border-slate-100 pt-4">
         <div className="mb-3 flex items-center justify-between text-xs text-slate-500">
           <span className="flex items-center gap-1 font-semibold text-slate-700">
-            <Users className="h-3.5 w-3.5 text-emerald-600" />
+            <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
             {formatFollowers(creator.followersCount)} {t.featured.followers}
           </span>
           <span>
             {t.featured.startingFrom}{" "}
-            <strong className="text-sm font-extrabold text-emerald-700">
+            <strong className="text-sm font-extrabold text-[#6D28D9]">
               {formatMAD(creator.startingPrice, lang)}
             </strong>
           </span>
@@ -122,7 +146,7 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
 
         <Link
           href={`/creators/${creator.id}`}
-          className="block w-full rounded-xl bg-slate-900 py-2.5 text-center text-xs font-bold text-white transition group-hover:bg-emerald-600"
+          className="block w-full rounded-xl bg-[#0F172A] py-2.5 text-center text-xs font-bold text-white transition group-hover:bg-[#6D28D9]"
         >
           {t.featured.viewProfile}
         </Link>

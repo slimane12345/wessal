@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
+import { VideoPortfolioGallery } from "@/components/VideoPortfolioGallery";
 import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
 import { trackOrderCreated } from "@/lib/analytics";
 import { uploadPublicAsset } from "@/lib/client-upload";
@@ -244,8 +245,17 @@ export default function CreatorProfilePage() {
         </p>
       </div>
 
+      {/* Video Portfolio Showcase (Watch before ordering!) */}
+      <VideoPortfolioGallery
+        items={portfolio}
+        creatorName={creator.user.name}
+        onBookClick={() => {
+          document.getElementById("packages-section")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
+
       {/* Packages Section */}
-      <div className="mt-10">
+      <div id="packages-section" className="mt-10">
         <h2 className="text-xl font-extrabold text-slate-900">{t.creators.packages}</h2>
         <div className="mt-4 grid gap-6 md:grid-cols-3">
           {creator.packages.map((pkg) => {
@@ -318,80 +328,30 @@ export default function CreatorProfilePage() {
         </div>
       </div>
 
-      {/* Portfolio & Reviews */}
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
-        {/* Portfolio */}
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900">{t.creators.portfolio}</h2>
-          <div className="mt-4 space-y-3">
-            {portfolio.map((item, i) => (
-              <div
-                key={i}
-                className="rounded-2xl border border-slate-200 bg-white p-4"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
-                      <Play className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900">{item.title}</div>
-                      <div className="text-xs text-slate-500">{item.platform}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {item.mediaUrl && (
-                      <a
-                        href={item.mediaUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
-                      >
-                        {lang === "ar" ? "مشاهدة" : "Voir"}
-                      </a>
-                    )}
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
-                      {item.views} {lang === "ar" ? "مشاهدة" : "vues"}
-                    </span>
-                  </div>
+      {/* Reviews Section */}
+      <div className="mt-10">
+        <h2 className="text-xl font-extrabold text-slate-900">{t.creators.reviews}</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {creator.user.reviewsReceived.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500 md:col-span-2">
+              {lang === "ar" ? "لا توجد تقييمات بعد." : "Aucun avis pour le moment."}
+            </div>
+          ) : (
+            creator.user.reviewsReceived.map((rev) => (
+              <div key={rev.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900">
+                    {rev.brand.companyName || rev.brand.name}
+                  </span>
+                  <span className="flex items-center gap-1 text-xs font-bold text-amber-600">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {rev.rating}/5
+                  </span>
                 </div>
-                {item.mediaUrl && /\.(mp4|webm|mov)$/i.test(item.mediaUrl) && (
-                  <video
-                    src={item.mediaUrl}
-                    controls
-                    className="mt-3 max-h-56 w-full rounded-xl bg-black"
-                  />
-                )}
+                <p className="mt-2 text-sm text-slate-600">{rev.comment}</p>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Reviews */}
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900">{t.creators.reviews}</h2>
-          <div className="mt-4 space-y-3">
-            {creator.user.reviewsReceived.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-                {lang === "ar" ? "لا توجد تقييمات بعد." : "Aucun avis pour le moment."}
-              </div>
-            ) : (
-              creator.user.reviewsReceived.map((rev) => (
-                <div key={rev.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">
-                      {rev.brand.companyName || rev.brand.name}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs font-bold text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {rev.rating}/5
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-slate-600">{rev.comment}</p>
-                </div>
-              ))
-            )}
-          </div>
+            ))
+          )}
         </div>
       </div>
 

@@ -15,11 +15,14 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  ImagePlus,
+  Loader2,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { formatFollowers, formatMAD, CONTENT_TYPES, NICHES } from "@/lib/constants";
 import { trackOrderCreated } from "@/lib/analytics";
+import { uploadPublicAsset } from "@/lib/client-upload";
 
 interface ServicePkg {
   id: string;
@@ -73,9 +76,34 @@ export default function CreatorProfilePage() {
   const [loading, setLoading] = useState(true);
   const [selectedPkg, setSelectedPkg] = useState<ServicePkg | null>(null);
   const [brief, setBrief] = useState("");
+  const [briefImages, setBriefImages] = useState<string[]>([]);
+  const [uploadingImg, setUploadingImg] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const handleProductImagesSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const remaining = Math.max(0, 5 - briefImages.length);
+    if (remaining === 0) return;
+
+    setError("");
+    setUploadingImg(true);
+    try {
+      for (const file of files.slice(0, remaining)) {
+        const result = await uploadPublicAsset(file, "deliverables");
+        if (result.url) {
+          setBriefImages((prev) => [...prev, result.url!].slice(0, 5));
+        } else if (result.error) {
+          setError(result.error);
+        }
+      }
+    } finally {
+      setUploadingImg(false);
+      e.target.value = "";
+    }
+  };
 
   useEffect(() => {
     fetch(`/api/creators/${id}`)
@@ -94,7 +122,11 @@ export default function CreatorProfilePage() {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageId: selectedPkg.id, brief }),
+        body: JSON.stringify({
+          packageId: selectedPkg.id,
+          brief,
+          attachments: briefImages,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -366,7 +398,7 @@ export default function CreatorProfilePage() {
       {/* Booking Escrow Modal */}
       {selectedPkg && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h3 className="text-lg font-extrabold text-slate-900">{t.creators.orderModalTitle}</h3>
               <button
@@ -410,6 +442,65 @@ export default function CreatorProfilePage() {
                 />
               </div>
 
+              {/* Optional Product Photos */}
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                  {lang === "ar"
+                    ? "صور المنتج أو أمثلة مرجعية (اختياري — حتى 5 صور)"
+                    : "Photos du produit ou références (optionnel — max 5)"}
+                </label>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {briefImages.map((imgUrl, idx) => (
+                    <div
+                      key={idx}
+                      className="relative h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`Product ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBriefImages((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute top-0.5 end-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-rose-600"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {briefImages.length < 5 && (
+                    <label
+                      className={`flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-700 ${
+                        uploadingImg ? "pointer-events-none opacity-60" : ""
+                      }`}
+                    >
+                      {uploadingImg ? (
+                        <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+                      ) : (
+                        <>
+                          <ImagePlus className="h-5 w-5" />
+                          <span className="mt-0.5 text-[10px] font-bold">
+                            {lang === "ar" ? "إضافة" : "Ajouter"}
+                          </span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        disabled={uploadingImg}
+                        onChange={handleProductImagesSelect}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
               <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{t.creators.commissionNote}</span>
@@ -432,7 +523,7 @@ export default function CreatorProfilePage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || uploadingImg}
                   className="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                 >
                   {submitting ? "..." : t.creators.confirmOrder}

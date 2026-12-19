@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getCommissionRate } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { autoApproveExpiredOrders } from "@/lib/auto-approve";
+import { isTrustedUploadUrl } from "@/lib/storage";
 
 export async function GET() {
   try {
@@ -66,10 +67,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only brands can book packages" }, { status: 403 });
     }
 
-    const { packageId, brief } = await req.json();
+    const { packageId, brief, attachments } = await req.json();
     if (!packageId || !brief?.trim()) {
       return NextResponse.json({ error: "Package and brief are required" }, { status: 400 });
     }
+
+    const safeAttachments: string[] = Array.isArray(attachments)
+      ? attachments
+          .filter(
+            (u): u is string =>
+              typeof u === "string" && isTrustedUploadUrl(u, "/uploads/")
+          )
+          .slice(0, 5)
+      : [];
 
     const pkg = await prisma.servicePackage.findUnique({
       where: { id: packageId },
@@ -105,6 +115,7 @@ export async function POST(req: Request) {
             packageId: pkg.id,
             title: pkg.titleAr,
             brief: brief.trim(),
+            briefAttachmentsJson: JSON.stringify(safeAttachments),
             amount,
             commissionRate,
             commissionAmount,

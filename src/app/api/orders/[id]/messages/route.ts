@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
+import { isTrustedUploadUrl } from "@/lib/storage";
 
 export async function GET(
   _req: Request,
@@ -100,10 +101,20 @@ export async function POST(
 
     const body = await req.json();
     const content = typeof body?.content === "string" ? body.content.trim() : "";
+    const rawAttachmentUrl =
+      typeof body?.attachmentUrl === "string" ? body.attachmentUrl.trim() : "";
+    const attachmentName =
+      typeof body?.attachmentName === "string"
+        ? body.attachmentName.trim().slice(0, 140)
+        : null;
 
-    if (!content) {
+    if (rawAttachmentUrl && !isTrustedUploadUrl(rawAttachmentUrl, "/uploads/")) {
+      return NextResponse.json({ error: "Invalid attachment URL" }, { status: 400 });
+    }
+
+    if (!content && !rawAttachmentUrl) {
       return NextResponse.json(
-        { error: "Message content is required" },
+        { error: "Message content or attachment is required" },
         { status: 400 }
       );
     }
@@ -120,6 +131,8 @@ export async function POST(
         orderId,
         senderId: user.id,
         content,
+        attachmentUrl: rawAttachmentUrl || null,
+        attachmentName: rawAttachmentUrl ? attachmentName : null,
       },
       include: {
         sender: {
@@ -136,13 +149,15 @@ export async function POST(
     const recipientId =
       user.id === order.brandId ? order.creatorId : order.brandId;
     if (recipientId && recipientId !== user.id) {
+      const previewAr = content ? content.slice(0, 90) : "📎 صورة / ملف مرفق";
+      const previewFr = content ? content.slice(0, 90) : "📎 Image / fichier joint";
       await createNotification({
         userId: recipientId,
         type: "MESSAGE",
         titleAr: `رسالة جديدة حول "${order.title}"`,
         titleFr: `Nouveau message sur "${order.title}"`,
-        bodyAr: `${user.companyName || user.name}: ${content.slice(0, 90)}`,
-        bodyFr: `${user.companyName || user.name} : ${content.slice(0, 90)}`,
+        bodyAr: `${user.companyName || user.name}: ${previewAr}`,
+        bodyFr: `${user.companyName || user.name} : ${previewFr}`,
         link: "/dashboard",
       });
     }

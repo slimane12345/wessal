@@ -137,9 +137,10 @@ model Order {
   creator          User            @relation("CreatorOrders", fields: [creatorId], references: [id], onDelete: Cascade)
   packageId        String?
   package          ServicePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
-  title            String
-  brief            String
-  amount           Float
+  title                 String
+  brief                 String
+  briefAttachmentsJson  String          @default("[]")
+  amount                Float
   commissionRate   Float           @default(0.10)
   commissionAmount Float
   creatorPayout    Float
@@ -162,9 +163,11 @@ model OrderMessage {
   orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   senderId  String
-  sender    User     @relation("OrderMessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
-  content   String
-  isRead    Boolean  @default(false)
+  sender         User     @relation("OrderMessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  attachmentUrl  String?
+  attachmentName String?
+  isRead         Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([orderId, createdAt])

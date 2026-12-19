@@ -39,6 +39,7 @@ interface OrderItem {
   id: string;
   title: string;
   brief: string;
+  briefAttachmentsJson?: string;
   amount: number;
   commissionRate: number;
   commissionAmount: number;
@@ -553,7 +554,42 @@ export default function DashboardPage() {
                     </div>
 
                     <h3 className="mt-2 text-lg font-extrabold text-slate-900">{ord.title}</h3>
-                    <p className="mt-1 text-sm text-slate-600">{ord.brief}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{ord.brief}</p>
+
+                    {(() => {
+                      let imgs: string[] = [];
+                      try {
+                        const parsed = JSON.parse(ord.briefAttachmentsJson || "[]");
+                        if (Array.isArray(parsed)) imgs = parsed.filter((x) => typeof x === "string");
+                      } catch {
+                        imgs = [];
+                      }
+                      if (imgs.length === 0) return null;
+                      return (
+                        <div className="mt-3">
+                          <div className="mb-1.5 text-[11px] font-bold text-slate-500">
+                            {lang === "ar" ? "صور المنتج المرفقة:" : "Photos du produit jointes :"}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {imgs.map((imgUrl, idx) => (
+                              <a
+                                key={idx}
+                                href={imgUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="group relative h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-emerald-400"
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={`Product ${idx + 1}`}
+                                  className="h-full w-full object-cover transition group-hover:scale-105"
+                                />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
                       <span>

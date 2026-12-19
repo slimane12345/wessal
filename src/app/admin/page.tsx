@@ -27,6 +27,7 @@ import {
   RotateCcw,
   Building2,
   Star,
+  Trash2,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
@@ -593,6 +594,25 @@ export default function AdminPage() {
                 >
                   {c.user.isVerified ? t.admin.unverifyCreator : t.admin.verifyCreator}
                 </button>
+                <button
+                  onClick={() => {
+                    const ok = window.confirm(
+                      lang === "ar"
+                        ? `هل أنت متأكد من حذف حساب المؤثر "${c.user.name}" (${c.user.email}) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`
+                        : `Supprimer définitivement le compte créateur "${c.user.name}" (${c.user.email}) ? Cette action est irréversible.`
+                    );
+                    if (!ok) return;
+                    adminPatch(
+                      { action: "DELETE_USER", userId: c.user.id },
+                      lang === "ar" ? "تم حذف حساب المؤثر بنجاح." : "Compte créateur supprimé."
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                  title={lang === "ar" ? "حذف الحساب نهائياً" : "Supprimer le compte"}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {lang === "ar" ? "حذف" : "Supprimer"}
+                </button>
               </div>
             </div>
           ))}
@@ -640,6 +660,25 @@ export default function AdminPage() {
                 >
                   <Eye className="h-3.5 w-3.5" />
                   {lang === "ar" ? "مراجعة البراند" : "Examiner"}
+                </button>
+                <button
+                  onClick={() => {
+                    const ok = window.confirm(
+                      lang === "ar"
+                        ? `هل أنت متأكد من حذف حساب البراند "${b.companyName || b.name}" (${b.email}) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`
+                        : `Supprimer définitivement le compte marque "${b.companyName || b.name}" (${b.email}) ? Cette action est irréversible.`
+                    );
+                    if (!ok) return;
+                    adminPatch(
+                      { action: "DELETE_USER", userId: b.id },
+                      lang === "ar" ? "تم حذف حساب البراند بنجاح." : "Compte marque supprimé."
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                  title={lang === "ar" ? "حذف الحساب نهائياً" : "Supprimer le compte"}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {lang === "ar" ? "حذف" : "Supprimer"}
                 </button>
               </div>
             </div>

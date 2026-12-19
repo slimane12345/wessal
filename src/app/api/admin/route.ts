@@ -232,6 +232,41 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "DELETE_USER") {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: body.userId },
+        select: { id: true, role: true, email: true, escrowBalance: true },
+      });
+      if (!targetUser) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+      }
+      if (targetUser.role === "ADMIN" || targetUser.id === user.id) {
+        return NextResponse.json(
+          { error: "لا يمكن حذف حساب الإدارة." },
+          { status: 403 }
+        );
+      }
+
+      const activeOrdersCount = await prisma.order.count({
+        where: {
+          OR: [{ brandId: targetUser.id }, { creatorId: targetUser.id }],
+          status: { in: ["PENDING", "IN_PROGRESS", "DELIVERED", "DISPUTED"] },
+        },
+      });
+      if (activeOrdersCount > 0 || targetUser.escrowBalance > 0) {
+        return NextResponse.json(
+          {
+            error:
+              "لا يمكن حذف هذا الحساب حالياً لوجود طلبات نشطة أو رصيد محجوز في الضمان (Escrow). قم بإنهاء أو إلغاء الطلبات أولاً.",
+          },
+          { status: 409 }
+        );
+      }
+
+      await prisma.user.delete({ where: { id: targetUser.id } });
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "TOGGLE_FEATURED") {
       const profile = await prisma.creatorProfile.findUnique({
         where: { id: body.creatorProfileId },

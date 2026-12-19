@@ -41,7 +41,7 @@ export function Navbar() {
             <span className="text-lg font-extrabold tracking-tight text-slate-900 leading-none">
               {t.brandName}
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6D28D9]">
               wessall.online
             </span>
           </div>
@@ -57,7 +57,7 @@ export function Navbar() {
                 href={link.href}
                 className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
                   active
-                    ? "bg-emerald-50 text-emerald-700"
+                    ? "bg-violet-50 text-[#6D28D9]"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
@@ -72,10 +72,10 @@ export function Navbar() {
           {/* Language Switcher */}
           <button
             onClick={toggleLang}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 hover:text-[#6D28D9]"
             title="Switch Language / تغيير اللغة"
           >
-            <Globe className="h-3.5 w-3.5 text-emerald-600" />
+            <Globe className="h-3.5 w-3.5 text-[#6D28D9]" />
             <span>{lang === "ar" ? "FR" : "العربية"}</span>
           </button>
 
@@ -96,15 +96,15 @@ export function Navbar() {
               {user.role === "ADMIN" ? (
                 <Link
                   href="/admin"
-                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800"
                 >
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <ShieldCheck className="h-4 w-4 text-[#A3E635]" />
                   {t.nav.admin}
                 </Link>
               ) : (
                 <Link
                   href="/dashboard"
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-800"
                 >
                   <LayoutDashboard className="h-4 w-4" />
                   {t.nav.dashboard}
@@ -129,7 +129,7 @@ export function Navbar() {
               </Link>
               <Link
                 href="/auth?mode=register"
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                className="rounded-xl bg-[#6D28D9] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-violet-800"
               >
                 {t.nav.register}
               </Link>

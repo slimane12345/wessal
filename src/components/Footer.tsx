@@ -21,19 +21,19 @@ export function Footer() {
                 <span className="text-lg font-extrabold leading-none text-slate-900">
                   {t.brandName}
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6D28D9]">
                   wessall.online
                 </span>
               </div>
             </Link>
             <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-500">
-              {t.brandTagline} —{" "}
+              <strong className="text-slate-800">{t.brandTagline}</strong> —{" "}
               {lang === "ar"
                 ? "نظام ضمان مالي (Escrow) 100% بالدرهم المغربي لربط العلامات التجارية بأفضل صناع محتوى UGC والمؤثرين الموثقين."
                 : "Paiement Escrow sécurisé en Dirhams (MAD) reliant les marques marocaines aux meilleurs créateurs UGC et micro-influenceurs vérifiés."}
             </p>
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-[11px] font-bold text-[#6D28D9]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#6D28D9]" />
               {lang === "ar"
                 ? "حماية الضمان Escrow • عمولة شفافة 10% • MAD"
                 : "Protection Escrow • Commission 10% • MAD"}

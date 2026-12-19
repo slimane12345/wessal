@@ -1,36 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981" />
-      <stop offset="52%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#0F766E" />
+    <linearGradient id="bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED" />
+      <stop offset="52%" stop-color="#6D28D9" />
+      <stop offset="100%" stop-color="#4C1D95" />
     </linearGradient>
     <linearGradient id="shine" x1="8" y1="4" x2="48" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
-    <linearGradient id="spark" x1="27" y1="10" x2="37" y2="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDE68A" />
-      <stop offset="100%" stop-color="#F59E0B" />
+    <linearGradient id="spark" x1="26" y1="10" x2="38" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D9F99D" />
+      <stop offset="100%" stop-color="#A3E635" />
     </linearGradient>
   </defs>
-  <!-- Rounded Squircle Base -->
+  <!-- Creative Violet Squircle Base -->
   <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" />
   <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
   <path d="M18 4H46C53.732 4 60 10.268 60 18V26C45 20 26 19 4 28V18C4 10.268 10.268 4 18 4Z" fill="url(#shine)" />
 
-  <!-- Interlocking W Ribbon (Brand <-> Creator Connection) -->
+  <!-- Cloud White Interlocking W Ribbon -->
   <path
     d="M14.5 23.5L22.2 44.5C23.1 46.9 26.5 46.9 27.4 44.5L32 32.5L36.6 44.5C37.5 46.9 40.9 46.9 41.8 44.5L49.5 23.5"
-    stroke="#FFFFFF"
+    stroke="#F8FAFC"
     stroke-width="5.2"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Subtle Mint Accent Inner Apex -->
-  <circle cx="32" cy="32.5" r="2.6" fill="#A7F3D0" />
+  <!-- Electric Lime Center Node -->
+  <circle cx="32" cy="32.5" r="2.7" fill="#A3E635" />
 
-  <!-- Creative Spark Node -->
+  <!-- Electric Lime Creative Spark -->
   <path
     d="M32 10.5L33.7 15.1L38.3 16.8L33.7 18.5L32 23.1L30.3 18.5L25.7 16.8L30.3 15.1L32 10.5Z"
     fill="url(#spark)"

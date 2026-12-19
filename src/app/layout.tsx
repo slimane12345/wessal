@@ -22,11 +22,11 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://wessall.online"),
   title: {
-    default: "Wessal | منصة وصال للمؤثرين وصناع محتوى UGC في المغرب",
-    template: "%s | wessall.online",
+    default: "WESSAL | وصال — كنربطو الإبداع بالفرص",
+    template: "%s | WESSAL • wessall.online",
   },
   description:
-    "منصة المغرب الأولى لربط البراندات ومتاجر التجارة الإلكترونية بصناع محتوى UGC والميكرو-مؤثرين الموثقين بنظام الضمان المالي Escrow بالدرهم المغربي.",
+    "WESSAL | وصال — كنربطو الإبداع بالفرص. منصة المغرب الأولى لربط البراندات ومتاجر التجارة الإلكترونية بصناع محتوى UGC والميكرو-مؤثرين الموثقين بنظام الضمان المالي Escrow بالدرهم المغربي.",
   keywords: [
     "UGC Morocco",
     "Wessal",

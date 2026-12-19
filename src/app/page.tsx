@@ -31,12 +31,12 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 py-20 text-white">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.25),transparent_50%)]" />
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#0F172A] via-[#131130] to-[#2E1065] py-20 text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(109,40,217,0.42),transparent_52%),radial-gradient(circle_at_bottom_left,rgba(163,230,53,0.12),transparent_45%)]" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" />
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#A3E635]/35 bg-[#6D28D9]/30 px-4 py-1.5 text-xs font-bold text-[#D9F99D] backdrop-blur-xs">
+              <Sparkles className="h-3.5 w-3.5 text-[#A3E635]" />
               <span>{t.hero.badge}</span>
             </div>
 
@@ -51,14 +51,14 @@ export default function HomePage() {
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link
                 href="/creators"
-                className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-7 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#A3E635] px-7 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-lime-400/20 transition hover:bg-lime-300"
               >
                 {t.hero.ctaBrand}
                 <Arrow className="h-4 w-4" />
               </Link>
               <Link
                 href="/auth?mode=register&role=CREATOR"
-                className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-7 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-2xl border border-violet-300/30 bg-[#6D28D9]/40 px-7 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-[#6D28D9]/70"
               >
                 {t.hero.ctaCreator}
               </Link>
@@ -77,7 +77,7 @@ export default function HomePage() {
                 key={idx}
                 className="rounded-2xl border border-white/10 bg-white/5 p-5 text-center backdrop-blur-sm"
               >
-                <div className="text-2xl font-extrabold text-emerald-400 sm:text-3xl">{s.value}</div>
+                <div className="text-2xl font-extrabold text-[#A3E635] sm:text-3xl">{s.value}</div>
                 <div className="mt-1 text-xs font-medium text-slate-300">{s.label}</div>
               </div>
             ))}
@@ -100,19 +100,19 @@ export default function HomePage() {
               icon: Wallet,
               title: t.howItWorks.step1Title,
               desc: t.howItWorks.step1Desc,
-              color: "bg-emerald-50 text-emerald-600",
+              color: "bg-violet-50 text-[#6D28D9]",
             },
             {
               icon: ShieldCheck,
               title: t.howItWorks.step2Title,
               desc: t.howItWorks.step2Desc,
-              color: "bg-indigo-50 text-indigo-600",
+              color: "bg-slate-900 text-[#A3E635]",
             },
             {
               icon: Video,
               title: t.howItWorks.step3Title,
               desc: t.howItWorks.step3Desc,
-              color: "bg-amber-50 text-amber-600",
+              color: "bg-lime-100 text-slate-900",
             },
           ].map((step, i) => (
             <div
@@ -141,7 +141,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/creators"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-800"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6D28D9] hover:text-violet-800"
             >
               {t.featured.viewAll}
               <Arrow className="h-4 w-4" />
@@ -159,7 +159,7 @@ export default function HomePage() {
       {/* Monetization / Transparency Section */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-[#6D28D9]">
             <BadgePercent className="h-4 w-4" />
             <span>{lang === "ar" ? "نموذج ربحي شفاف 10%" : "Commission transparente 10%"}</span>
           </div>
@@ -171,15 +171,15 @@ export default function HomePage() {
 
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white">
-              <TrendingUp className="h-4 w-4 text-emerald-400" />
+            <div className="mb-4 inline-flex items-center gap-2 rounded-xl bg-[#0F172A] px-3.5 py-1.5 text-xs font-bold text-white">
+              <TrendingUp className="h-4 w-4 text-[#A3E635]" />
               {t.monetization.brandCardTitle}
             </div>
             <ul className="space-y-3 text-sm text-slate-700">
               {[t.monetization.brandPoint1, t.monetization.brandPoint2, t.monetization.brandPoint3].map(
                 (pt, i) => (
                   <li key={i} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6D28D9]" />
                     <span>{pt}</span>
                   </li>
                 )
@@ -187,15 +187,15 @@ export default function HomePage() {
             </ul>
             <Link
               href="/auth?mode=register&role=BRAND"
-              className="mt-6 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+              className="mt-6 inline-block rounded-xl bg-[#6D28D9] px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-800"
             >
               {t.hero.ctaBrand}
             </Link>
           </div>
 
-          <div className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-8 shadow-sm">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white">
-              <Sparkles className="h-4 w-4 text-amber-300" />
+          <div className="rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 to-slate-50 p-8 shadow-sm">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-xl bg-[#6D28D9] px-3.5 py-1.5 text-xs font-bold text-white">
+              <Sparkles className="h-4 w-4 text-[#A3E635]" />
               {t.monetization.creatorCardTitle}
             </div>
             <ul className="space-y-3 text-sm text-slate-800">
@@ -205,14 +205,14 @@ export default function HomePage() {
                 t.monetization.creatorPoint3,
               ].map((pt, i) => (
                 <li key={i} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6D28D9]" />
                   <span>{pt}</span>
                 </li>
               ))}
             </ul>
             <Link
               href="/auth?mode=register&role=CREATOR"
-              className="mt-6 inline-block rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+              className="mt-6 inline-block rounded-xl bg-[#0F172A] px-5 py-2.5 text-sm font-bold text-[#A3E635] hover:bg-slate-800"
             >
               {t.hero.ctaCreator}
             </Link>

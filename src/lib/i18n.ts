@@ -2,8 +2,8 @@ export type Lang = "ar" | "fr";
 
 export const translations = {
   ar: {
-    brandName: "وصال",
-    brandTagline: "منصة المغرب الأولى للـ UGC والميكرو-مؤثرين",
+    brandName: "WESSAL | وصال",
+    brandTagline: "كنربطو الإبداع بالفرص.",
     nav: {
       home: "الرئيسية",
       creators: "المؤثرون و UGC",
@@ -16,7 +16,7 @@ export const translations = {
       wallet: "المحفظة",
     },
     hero: {
-      badge: "🇲🇦 خاص بالسوق المغربي • الدفع بالدرهم مع ضمان Escrow",
+      badge: "✨ كنربطو الإبداع بالفرص • الدفع بالدرهم مع ضمان Escrow",
       title: "اربط مشروعك بأفضل صناع محتوى UGC والميكرو-مؤثرين فالمغرب",
       subtitle:
         "اطلب فيديوهات إعلانية عالية التحويل لمشاريع الـ E-commerce والبراندات، بأثمنة واضحة بالدرهم المغربي وضمان مالي 100% حتى تتوصل بالخدمة وتصادق عليها.",
@@ -214,8 +214,8 @@ export const translations = {
     },
   },
   fr: {
-    brandName: "Wessal",
-    brandTagline: "La 1ère plateforme marocaine UGC & Micro-Influenceurs",
+    brandName: "WESSAL | وصال",
+    brandTagline: "Connectons les talents aux opportunités.",
     nav: {
       home: "Accueil",
       creators: "Créateurs & UGC",
@@ -228,7 +228,7 @@ export const translations = {
       wallet: "Portefeuille",
     },
     hero: {
-      badge: "🇲🇦 100% Maroc • Paiement en MAD avec protection Escrow",
+      badge: "✨ Connectons les talents aux opportunités • Escrow en MAD",
       title: "Connectez votre marque aux meilleurs créateurs UGC et micro-influenceurs au Maroc",
       subtitle:
         "Commandez des vidéos publicitaires à forte conversion pour vos boutiques E-commerce COD et marques, avec des tarifs transparents en Dirhams et un paiement sécurisé en Escrow.",

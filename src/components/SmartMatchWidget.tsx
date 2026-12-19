@@ -84,7 +84,7 @@ export function SmartMatchWidget() {
   };
 
   return (
-    <div className="mb-8 overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white shadow-lg">
+    <div className="mb-8 overflow-hidden rounded-3xl border border-violet-300/40 bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#4C1D95] text-white shadow-lg">
       {/* Header Bar */}
       <button
         type="button"
@@ -92,7 +92,7 @@ export function SmartMatchWidget() {
         className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start transition hover:bg-white/5 sm:px-6 sm:py-5"
       >
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#6D28D9]/40 text-[#A3E635] ring-1 ring-[#A3E635]/35">
             <Wand2 className="h-5 w-5" />
           </div>
           <div>
@@ -102,7 +102,7 @@ export function SmartMatchWidget() {
                   ? "المطابقة الذكية (Smart Matching)"
                   : "Smart Matching — Trouvez le créateur idéal"}
               </h2>
-              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30">
+              <span className="rounded-full bg-[#A3E635]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635] ring-1 ring-[#A3E635]/40">
                 AI Match
               </span>
             </div>
@@ -226,7 +226,7 @@ export function SmartMatchWidget() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-md transition hover:bg-emerald-400 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#A3E635] px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-md transition hover:bg-lime-300 disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

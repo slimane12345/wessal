@@ -40,17 +40,17 @@ export async function sendVerificationOtpEmail(
     subject: `رمز تأكيد حسابك على وصال: ${otpCode} | Code de vérification Wessal`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-        <div style="background: #059669; color: #ffffff; padding: 20px 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 20px;">wessall.online • وصال</h1>
-          <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">منصة المغرب للمؤثرين وصناع محتوى UGC</p>
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #6d28d9 100%); color: #ffffff; padding: 20px 24px; text-align: center;">
+          <h1 style="margin: 0; font-size: 20px;">WESSAL | وصال</h1>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #a3e635; font-weight: bold;">كنربطو الإبداع بالفرص • wessall.online</p>
         </div>
         <div style="padding: 24px; background: #ffffff; color: #0f172a; direction: rtl; text-align: right;">
           <p style="margin: 0 0 12px; font-size: 14px;">مرحباً <strong>${name}</strong>،</p>
           <p style="margin: 0 0 16px; font-size: 13px; color: #475569;">
             شكراً لتسجيلك في منصة وصال. لإتمام إنشاء حسابك وتأكيد بريدك الإلكتروني، أدخل الرمز التالي:
           </p>
-          <div style="background: #ecfdf5; border: 1px dashed #10b981; border-radius: 12px; padding: 16px; text-align: center; margin: 16px 0;">
-            <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #047857; font-family: monospace;">${otpCode}</span>
+          <div style="background: #f5f3ff; border: 1px dashed #6d28d9; border-radius: 12px; padding: 16px; text-align: center; margin: 16px 0;">
+            <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #6d28d9; font-family: monospace;">${otpCode}</span>
           </div>
           <p style="margin: 0 0 16px; font-size: 12px; color: #64748b;">
             هذا الرمز صالح لمدة <strong>15 دقيقة</strong> فقط. إذا لم تقم بإنشاء حساب على وصال، يمكنك تجاهل هذه الرسالة.
@@ -85,14 +85,14 @@ export async function sendPasswordResetEmail(
     subject: "استعادة كلمة المرور على وصال | Réinitialisation mot de passe Wessal",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-        <div style="background: #0f172a; color: #ffffff; padding: 20px 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 20px;">wessall.online • وصال</h1>
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #6d28d9 100%); color: #ffffff; padding: 20px 24px; text-align: center;">
+          <h1 style="margin: 0; font-size: 20px;">WESSAL | وصال</h1>
         </div>
         <div style="padding: 24px; background: #ffffff; color: #0f172a; direction: rtl; text-align: right;">
           <p style="margin: 0 0 12px; font-size: 14px;">طلبت استعادة كلمة المرور لحسابك على منصة وصال.</p>
           <p style="margin: 0 0 18px; font-size: 13px; color: #475569;">اضغط على الزر أدناه لتعيين كلمة مرور جديدة (الرابط صالح لمدة ساعة واحدة):</p>
           <div style="text-align: center; margin: 20px 0;">
-            <a href="${resetUrl}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 10px; font-size: 14px;">
+            <a href="${resetUrl}" style="display: inline-block; background: #6d28d9; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 10px; font-size: 14px;">
               تعيين كلمة مرور جديدة / Réinitialiser
             </a>
           </div>

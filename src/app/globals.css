@@ -3,6 +3,10 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --brand-violet: #6d28d9;
+  --brand-navy: #0f172a;
+  --brand-lime: #a3e635;
+  --brand-cloud: #f8fafc;
 }
 
 body {

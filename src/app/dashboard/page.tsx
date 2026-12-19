@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Wallet,
   ShieldCheck,
@@ -59,7 +60,8 @@ interface OrderItem {
   updatedAt?: string;
   deliveredAt?: string | null;
   brand: { id: string; name: string; companyName: string | null };
-  creator: { id: string; name: string; creatorProfile?: { handle: string } | null };
+  creator: { id: string; name: string; creatorProfile?: { id?: string; handle: string } | null };
+  packageId?: string | null;
   review?: { id: string; rating: number } | null;
   messagesCount?: number;
   unreadMessagesCount?: number;
@@ -944,6 +946,18 @@ export default function DashboardPage() {
                       >
                         {lang === "ar" ? "إلغاء واسترجاع المبلغ" : "Annuler & Rembourser"}
                       </button>
+                    )}
+
+                    {ord.status === "COMPLETED" && user.role === "BRAND" && ord.creator.creatorProfile?.id && (
+                      <Link
+                        href={`/creators/${ord.creator.creatorProfile.id}${
+                          ord.packageId ? `?reorder=${ord.packageId}` : "?reorder=1"
+                        }`}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#6D28D9] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-violet-800"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 text-[#A3E635]" />
+                        {lang === "ar" ? "إعادة الطلب من نفس المؤثر" : "Recommander ce créateur"}
+                      </Link>
                     )}
 
                     {ord.status === "COMPLETED" && (

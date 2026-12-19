@@ -97,6 +97,7 @@ export default function CreatorProfilePage() {
     options: USAGE_RIGHTS_OPTIONS.map((o) => ({ ...o, enabled: true })),
   });
   const [briefImages, setBriefImages] = useState<string[]>([]);
+  const [isReorderFlow, setIsReorderFlow] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -128,7 +129,19 @@ export default function CreatorProfilePage() {
   useEffect(() => {
     fetch(`/api/creators/${id}`)
       .then((r) => r.json())
-      .then((d) => setCreator(d.creator || null))
+      .then((d) => {
+        const loaded: CreatorDetail | null = d.creator || null;
+        setCreator(loaded);
+        if (loaded && loaded.packages.length > 0 && typeof window !== "undefined") {
+          const reorderParam = new URLSearchParams(window.location.search).get("reorder");
+          if (reorderParam) {
+            const matchedPkg =
+              loaded.packages.find((p) => p.id === reorderParam) || loaded.packages[0];
+            setSelectedPkg(matchedPkg);
+            setIsReorderFlow(true);
+          }
+        }
+      })
       .finally(() => setLoading(false));
     fetch("/api/settings/usage-rights", { cache: "no-store" })
       .then((r) => r.json())
@@ -523,6 +536,16 @@ export default function CreatorProfilePage() {
             </div>
 
             <form onSubmit={handleBook} className="mt-4 space-y-4">
+              {isReorderFlow && (
+                <div className="flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-extrabold text-[#6D28D9]">
+                  <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {lang === "ar"
+                      ? `إعادة طلب سريعة من ${creator.user.name} — نفس الباقة جاهزة للحجز!`
+                      : `Re-commande rapide auprès de ${creator.user.name} — même pack pré-sélectionné !`}
+                  </span>
+                </div>
+              )}
               {(() => {
                 const activeOptions = usageRightsConfig.enabled
                   ? usageRightsConfig.options.filter((o) => o.enabled)

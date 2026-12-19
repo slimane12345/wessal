@@ -65,19 +65,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Live Stats */}
+          {/* Honest Launch Trust Pillars */}
           <div className="mt-16 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
-              { value: "250+", label: t.hero.stat1Label },
-              { value: "1,200+", label: t.hero.stat2Label },
-              { value: "10%", label: t.hero.stat3Label },
-              { value: "100%", label: t.hero.stat4Label },
+              { value: "0 DH", label: t.hero.stat1Label },
+              { value: "10%", label: t.hero.stat2Label },
+              { value: lang === "ar" ? "بدون حصرية" : "Libre", label: t.hero.stat3Label },
+              { value: "AR / FR", label: t.hero.stat4Label },
             ].map((s, idx) => (
               <div
                 key={idx}
                 className="rounded-2xl border border-white/10 bg-white/5 p-5 text-center backdrop-blur-sm"
               >
-                <div className="text-2xl font-extrabold text-[#A3E635] sm:text-3xl">{s.value}</div>
+                <div className="text-xl font-extrabold text-[#A3E635] sm:text-2xl">{s.value}</div>
                 <div className="mt-1 text-xs font-medium text-slate-300">{s.label}</div>
               </div>
             ))}

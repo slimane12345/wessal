@@ -29,8 +29,8 @@ export function Footer() {
             <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-500">
               <strong className="text-slate-800">{t.brandTagline}</strong> —{" "}
               {lang === "ar"
-                ? "نظام ضمان مالي (Escrow) 100% بالدرهم المغربي لربط العلامات التجارية بأفضل صناع محتوى UGC والمؤثرين الموثقين."
-                : "Paiement Escrow sécurisé en Dirhams (MAD) reliant les marques marocaines aux meilleurs créateurs UGC et micro-influenceurs vérifiés."}
+                ? "نظام حجز مالي (Escrow) بالدرهم المغربي لربط العلامات التجارية بصناع محتوى UGC والمؤثرين الموثقين."
+                : "Paiement encadré par Escrow en Dirhams (MAD) reliant les marques marocaines aux créateurs UGC et micro-influenceurs vérifiés."}
             </p>
             <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-[11px] font-bold text-[#6D28D9]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#6D28D9]" />

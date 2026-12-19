@@ -13,7 +13,8 @@ export async function PATCH(
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await context.params;
-    const { action, deliverableUrl, deliverableNotes, disputeReason } = await req.json();
+    const { action, deliverableUrl, deliverableNotes, disputeReason, revisionNote } =
+      await req.json();
 
     const order = await prisma.order.findUnique({ where: { id } });
     if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
@@ -50,6 +51,20 @@ export async function PATCH(
           { status: 400 }
         );
       }
+      let nextHistoryJson = order.revisionHistoryJson || "[]";
+      try {
+        const parsed = JSON.parse(nextHistoryJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const last = parsed[parsed.length - 1];
+          if (last && !last.resolvedAt) {
+            last.resolvedAt = new Date().toISOString();
+            nextHistoryJson = JSON.stringify(parsed);
+          }
+        }
+      } catch {
+        // ignore invalid JSON
+      }
+
       const updated = await prisma.order.update({
         where: { id },
         data: {
@@ -57,17 +72,93 @@ export async function PATCH(
           deliverableUrl: deliverableUrl.trim(),
           deliverableNotes: deliverableNotes?.trim() || "",
           deliveredAt: new Date(),
+          revisionHistoryJson: nextHistoryJson,
         },
       });
       await createNotification({
         userId: order.brandId,
         type: "ORDER",
-        titleAr: "تم تسليم العمل للمراجعة (مهلة 72 ساعة)",
-        titleFr: "Contenu livré pour validation (délai 72h)",
+        titleAr:
+          order.revisionsUsed > 0
+            ? `تم تسليم التعديل #${order.revisionsUsed} للمراجعة (مهلة 72 ساعة)`
+            : "تم تسليم العمل للمراجعة (مهلة 72 ساعة)",
+        titleFr:
+          order.revisionsUsed > 0
+            ? `Révision #${order.revisionsUsed} livrée pour validation (72h)`
+            : "Contenu livré pour validation (délai 72h)",
         bodyAr: `سلّم المؤثر العمل الخاص بالطلب "${order.title}". لديك 72 ساعة للمعاينة والمصادقة قبل الإطلاق التلقائي للأرباح.`,
         bodyFr: `Le créateur a livré "${order.title}". Vous disposez de 72h pour valider avant libération automatique.`,
         link: "/dashboard",
       });
+      return NextResponse.json({ order: updated });
+    }
+
+    // Brand requests a structured video revision (within package revision allowance)
+    if (action === "REQUEST_REVISION") {
+      if (order.brandId !== user.id || order.status !== "DELIVERED") {
+        return NextResponse.json(
+          { error: "لا يمكن طلب تعديل إلا بعد تسليم العمل." },
+          { status: 403 }
+        );
+      }
+      if (order.revisionsUsed >= order.maxRevisions) {
+        return NextResponse.json(
+          {
+            error: `استنفدت جميع التعديلات المجانية المتاحة (${order.maxRevisions}). يمكنك التواصل في المحادثة أو فتح نزاع.`,
+          },
+          { status: 400 }
+        );
+      }
+      const note = typeof revisionNote === "string" ? revisionNote.trim() : "";
+      if (note.length < 5) {
+        return NextResponse.json(
+          { error: "يرجى توضيح التعديلات المطلوبة بدقة (5 أحرف على الأقل)." },
+          { status: 400 }
+        );
+      }
+
+      const nextRound = order.revisionsUsed + 1;
+      let history: Array<{ round: number; note: string; requestedAt: string; resolvedAt?: string }> = [];
+      try {
+        const parsed = JSON.parse(order.revisionHistoryJson || "[]");
+        if (Array.isArray(parsed)) history = parsed;
+      } catch {
+        history = [];
+      }
+      history.push({
+        round: nextRound,
+        note: note.slice(0, 1000),
+        requestedAt: new Date().toISOString(),
+      });
+
+      const transitioned = await prisma.order.updateMany({
+        where: {
+          id,
+          brandId: user.id,
+          status: "DELIVERED",
+          revisionsUsed: order.revisionsUsed,
+        },
+        data: {
+          status: "IN_PROGRESS",
+          revisionsUsed: nextRound,
+          revisionHistoryJson: JSON.stringify(history),
+        },
+      });
+      if (transitioned.count !== 1) {
+        return NextResponse.json({ error: "Order state changed, please refresh" }, { status: 409 });
+      }
+
+      await createNotification({
+        userId: order.creatorId,
+        type: "ORDER",
+        titleAr: `🔄 طلب تعديل #${nextRound} من ${order.maxRevisions} على "${order.title}"`,
+        titleFr: `🔄 Demande de révision #${nextRound}/${order.maxRevisions} sur "${order.title}"`,
+        bodyAr: `ملاحظات البراند: ${note.slice(0, 140)}`,
+        bodyFr: `Instructions de la marque : ${note.slice(0, 140)}`,
+        link: "/dashboard",
+      });
+
+      const updated = await prisma.order.findUnique({ where: { id } });
       return NextResponse.json({ order: updated });
     }
 

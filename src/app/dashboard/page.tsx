@@ -23,6 +23,7 @@ import {
   Clock,
   Lock,
   Download,
+  RefreshCw,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
@@ -51,6 +52,9 @@ interface OrderItem {
   deliverableNotes: string | null;
   disputeReason?: string | null;
   disputeResolutionNote?: string | null;
+  maxRevisions?: number;
+  revisionsUsed?: number;
+  revisionHistoryJson?: string;
   createdAt: string;
   updatedAt?: string;
   deliveredAt?: string | null;
@@ -110,6 +114,8 @@ export default function DashboardPage() {
   const [invoiceOrder, setInvoiceOrder] = useState<OrderItem | null>(null);
   const [disputeOrder, setDisputeOrder] = useState<OrderItem | null>(null);
   const [disputeReasonInput, setDisputeReasonInput] = useState("");
+  const [revisionOrder, setRevisionOrder] = useState<OrderItem | null>(null);
+  const [revisionNoteInput, setRevisionNoteInput] = useState("");
   const [showAddPkg, setShowAddPkg] = useState(false);
 
   // Forms
@@ -559,6 +565,14 @@ export default function DashboardPage() {
                           {getUsageRightsOption(ord.usageRights)[lang]}
                         </span>
                       )}
+                      {typeof ord.maxRevisions === "number" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                          <RefreshCw className="h-3 w-3 text-[#6D28D9]" />
+                          {lang === "ar"
+                            ? `التعديلات: ${ord.revisionsUsed ?? 0}/${ord.maxRevisions}`
+                            : `Révisions : ${ord.revisionsUsed ?? 0}/${ord.maxRevisions}`}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="mt-2 text-lg font-extrabold text-slate-900">{ord.title}</h3>
@@ -627,6 +641,63 @@ export default function DashboardPage() {
                         {ord.disputeResolutionNote}
                       </div>
                     )}
+
+                    {/* Revision History Timeline */}
+                    {(() => {
+                      let revHistory: Array<{
+                        round: number;
+                        note: string;
+                        requestedAt: string;
+                        resolvedAt?: string;
+                      }> = [];
+                      try {
+                        const parsed = JSON.parse(ord.revisionHistoryJson || "[]");
+                        if (Array.isArray(parsed)) revHistory = parsed;
+                      } catch {
+                        revHistory = [];
+                      }
+                      if (revHistory.length === 0) return null;
+                      return (
+                        <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-xs">
+                          <div className="mb-1.5 flex items-center gap-1.5 font-extrabold text-[#6D28D9]">
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            {lang === "ar"
+                              ? `سجل التعديلات (${revHistory.length}/${ord.maxRevisions ?? 2})`
+                              : `Historique des révisions (${revHistory.length}/${ord.maxRevisions ?? 2})`}
+                          </div>
+                          <div className="space-y-1.5">
+                            {revHistory.map((rev) => (
+                              <div
+                                key={rev.round}
+                                className="rounded-lg bg-white/90 px-3 py-2 text-slate-700 border border-violet-100"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-extrabold text-slate-900">
+                                    {lang === "ar" ? `التعديل #${rev.round}` : `Révision #${rev.round}`}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      rev.resolvedAt
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : "bg-amber-100 text-amber-800"
+                                    }`}
+                                  >
+                                    {rev.resolvedAt
+                                      ? lang === "ar"
+                                        ? "تم إعادة التسليم ✓"
+                                        : "Re-livré ✓"
+                                      : lang === "ar"
+                                      ? "قيد التعديل..."
+                                      : "En cours de retouche..."}
+                                  </span>
+                                </div>
+                                <p className="mt-1 whitespace-pre-wrap text-slate-600">{rev.note}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {ord.status === "DELIVERED" && (() => {
                       const rem = getAutoApproveCountdown(ord);
@@ -793,6 +864,20 @@ export default function DashboardPage() {
                           <CheckCircle2 className="h-4 w-4" />
                           {t.dashboard.approveRelease}
                         </button>
+                        {(ord.revisionsUsed ?? 0) < (ord.maxRevisions ?? 2) && (
+                          <button
+                            onClick={() => {
+                              setRevisionOrder(ord);
+                              setRevisionNoteInput("");
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-3.5 py-2 text-xs font-bold text-[#6D28D9] hover:bg-violet-100"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            {lang === "ar"
+                              ? `طلب تعديل (${(ord.maxRevisions ?? 2) - (ord.revisionsUsed ?? 0)})`
+                              : `Révision (${(ord.maxRevisions ?? 2) - (ord.revisionsUsed ?? 0)})`}
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setDisputeOrder(ord);
@@ -1448,6 +1533,71 @@ export default function DashboardPage() {
                 className="w-full rounded-xl bg-rose-600 py-3 text-sm font-bold text-white hover:bg-rose-700"
               >
                 {lang === "ar" ? "تأكيد فتح النزاع وإرساله للإدارة" : "Confirmer l'ouverture du litige"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* REVISION REQUEST MODAL */}
+      {revisionOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="h-5 w-5 text-[#6D28D9]" />
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  {lang === "ar"
+                    ? `طلب تعديل (#${(revisionOrder.revisionsUsed ?? 0) + 1} من ${revisionOrder.maxRevisions ?? 2})`
+                    : `Demande de révision (#${(revisionOrder.revisionsUsed ?? 0) + 1}/${revisionOrder.maxRevisions ?? 2})`}
+                </h3>
+              </div>
+              <button onClick={() => setRevisionOrder(null)} className="p-1 text-slate-400">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (revisionNoteInput.trim().length < 5) return;
+                await handleOrderAction(revisionOrder.id, "REQUEST_REVISION", {
+                  revisionNote: revisionNoteInput.trim(),
+                });
+                setRevisionOrder(null);
+                setRevisionNoteInput("");
+              }}
+              className="mt-4 space-y-4"
+            >
+              <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-950">
+                {lang === "ar"
+                  ? "سيتم إرجاع الطلب إلى (قيد التنفيذ) وإيقاف عدّاد الـ 72 ساعة مؤقتاً حتى يقوم المؤثر بالتعديل وإعادة تسليم الفيديو."
+                  : "La commande repassera en cours et le délai de 72h sera mis en pause jusqu'à la nouvelle livraison du créateur."}
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === "ar"
+                    ? "حدّد التعديلات المطلوبة بدقة (مع ذكر الثواني إن أمكن) *"
+                    : "Précisez les retouches souhaitées (avec timecodes si possible) *"}
+                </label>
+                <textarea
+                  required
+                  minLength={5}
+                  rows={4}
+                  value={revisionNoteInput}
+                  onChange={(e) => setRevisionNoteInput(e.target.value)}
+                  placeholder={
+                    lang === "ar"
+                      ? "مثال: في الثانية 0:08 يرجى إضافة نص السعر على الشاشة وتعديل جملة الدعوة للطلب في النهاية..."
+                      : "Ex: À 0:08, merci d'ajouter le prix à l'écran et ajuster le CTA à la fin..."
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#6D28D9] focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#6D28D9] py-3 text-sm font-bold text-white hover:bg-violet-800"
+              >
+                {lang === "ar" ? "إرسال طلب التعديل للمؤثر 🔄" : "Envoyer la demande de révision 🔄"}
               </button>
             </form>
           </div>

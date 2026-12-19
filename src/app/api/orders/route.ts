@@ -121,6 +121,7 @@ export async function POST(req: Request) {
             briefAttachmentsJson: JSON.stringify(safeAttachments),
             usageRights: rightsOpt.id,
             usageRightsFee,
+            maxRevisions: pkg.revisions ?? 2,
             amount,
             commissionRate,
             commissionAmount,

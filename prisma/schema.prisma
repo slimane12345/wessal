@@ -151,6 +151,9 @@ model Order {
   deliverableNotes      String?
   disputeReason         String?
   disputeResolutionNote String?
+  maxRevisions          Int             @default(2)
+  revisionsUsed         Int             @default(0)
+  revisionHistoryJson   String          @default("[]")
   createdAt             DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   deliveredAt      DateTime?

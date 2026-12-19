@@ -35,6 +35,7 @@ import SupportCenter from "@/components/SupportCenter";
 import OrderInvoiceModal from "@/components/OrderInvoiceModal";
 import WalletTransactionsView from "@/components/WalletTransactionsView";
 import AgencyDashboardTab, { AgencyClientBrand } from "@/components/AgencyDashboardTab";
+import { CreatorStudioHeader } from "@/components/CreatorStudioHeader";
 import { uploadPublicAsset } from "@/lib/client-upload";
 import { trackDepositSubmitted } from "@/lib/analytics";
 
@@ -400,6 +401,11 @@ export default function DashboardPage() {
   };
 
   const activeCount = orders.filter((o) => ["PENDING", "IN_PROGRESS", "DELIVERED"].includes(o.status)).length;
+  const completedCount = orders.filter((o) => o.status === "COMPLETED").length;
+  const pendingCreatorActions = orders.filter((o) => ["PENDING", "IN_PROGRESS"].includes(o.status)).length;
+  const inEscrowEarnings = orders
+    .filter((o) => ["PENDING", "IN_PROGRESS", "DELIVERED", "DISPUTED"].includes(o.status))
+    .reduce((sum, o) => sum + o.creatorPayout, 0);
   const totalEarned = orders
     .filter((o) => o.status === "COMPLETED")
     .reduce((sum, o) => sum + o.creatorPayout, 0);
@@ -415,75 +421,93 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
-            {t.dashboard.welcome}، {user.companyName || user.name}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {user.role === "BRAND" ? t.auth.roleBrand : t.auth.roleCreator} • {user.city}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
-          {user.role === "BRAND" ? (
-            <button
-              onClick={() => setShowDeposit(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
-            >
-              <ArrowDownCircle className="h-4 w-4" />
-              {t.dashboard.topUpWallet}
-            </button>
-          ) : (
-            <button
-              onClick={() => setShowWithdraw(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
-            >
-              <ArrowUpCircle className="h-4 w-4" />
-              {t.dashboard.withdrawFunds}
-            </button>
+      {/* Creator Studio Header & KPIs vs Brand Header & KPIs */}
+      {user.role === "CREATOR" ? (
+        <>
+          <CreatorStudioHeader
+            user={user}
+            activeOrdersCount={activeCount}
+            pendingActionsCount={pendingCreatorActions}
+            inEscrowEarnings={inEscrowEarnings}
+            totalEarned={totalEarned}
+            completedOrdersCount={completedCount}
+            onWithdraw={() => setShowWithdraw(true)}
+            onAddPackage={() => {
+              setTab("extra");
+              setShowAddPkg(true);
+            }}
+            onGoToTab={(nextTab) => setTab(nextTab)}
+          />
+          {toast && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-100 p-3.5 text-sm font-bold text-emerald-800">
+              <CheckCircle2 className="h-5 w-5" />
+              {toast}
+            </div>
           )}
-        </div>
-      </div>
+        </>
+      ) : (
+        <>
+          {/* Brand Header */}
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                {t.dashboard.welcome}، {user.companyName || user.name}
+              </h1>
+              <p className="text-sm text-slate-500">
+                {t.auth.roleBrand} • {user.city}
+              </p>
+            </div>
 
-      {toast && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-100 p-3.5 text-sm font-bold text-emerald-800">
-          <CheckCircle2 className="h-5 w-5" />
-          {toast}
-        </div>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                onClick={() => setShowDeposit(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#6D28D9] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-800"
+              >
+                <ArrowDownCircle className="h-4 w-4 text-[#A3E635]" />
+                {t.dashboard.topUpWallet}
+              </button>
+            </div>
+          </div>
+
+          {toast && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-100 p-3.5 text-sm font-bold text-emerald-800">
+              <CheckCircle2 className="h-5 w-5" />
+              {toast}
+            </div>
+          )}
+
+          {/* Brand KPI Cards */}
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                <span>{t.dashboard.availableBalance}</span>
+                <Wallet className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold text-slate-900">
+                {formatMAD(user.walletBalance, lang)}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                <span>{t.dashboard.escrowBalance}</span>
+                <ShieldCheck className="h-5 w-5 text-[#6D28D9]" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold text-[#6D28D9]">
+                {formatMAD(user.escrowBalance, lang)}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                <span>{t.dashboard.activeOrders}</span>
+                <Briefcase className="h-5 w-5 text-amber-600" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold text-slate-900">{activeCount}</div>
+            </div>
+          </div>
+        </>
       )}
-
-      {/* KPI Cards */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>{t.dashboard.availableBalance}</span>
-            <Wallet className="h-5 w-5 text-emerald-600" />
-          </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">
-            {formatMAD(user.walletBalance, lang)}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>{user.role === "BRAND" ? t.dashboard.escrowBalance : t.dashboard.totalEarned}</span>
-            <ShieldCheck className="h-5 w-5 text-indigo-600" />
-          </div>
-          <div className="mt-2 text-2xl font-extrabold text-indigo-700">
-            {formatMAD(user.role === "BRAND" ? user.escrowBalance : totalEarned, lang)}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>{t.dashboard.activeOrders}</span>
-            <Briefcase className="h-5 w-5 text-amber-600" />
-          </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">{activeCount}</div>
-        </div>
-      </div>
 
       {/* Tabs */}
       <div className="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-3">

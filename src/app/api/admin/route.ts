@@ -273,6 +273,37 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "TOGGLE_FOUNDING_CREATOR") {
+      const profile = await prisma.creatorProfile.findUnique({
+        where: { id: body.creatorProfileId },
+      });
+      if (!profile) {
+        return NextResponse.json({ error: "Creator profile not found" }, { status: 404 });
+      }
+      const nextFounding = !profile.isFoundingCreator;
+      await prisma.creatorProfile.update({
+        where: { id: profile.id },
+        data: {
+          isFoundingCreator: nextFounding,
+          ...(nextFounding ? { featured: true } : {}),
+        },
+      });
+      if (nextFounding) {
+        await createNotification({
+          userId: profile.userId,
+          type: "SYSTEM",
+          titleAr: "👑 مبروك! تم اختيارك ضمن المبدعين المؤسسين (Founding Creator)",
+          titleFr: "👑 Félicitations ! Vous êtes désormais Founding Creator",
+          bodyAr:
+            "حصلت على شارة Founding Creator + عمولة 0% على أول 3 طلبات مكتملة + أولوية الظهور في البحث!",
+          bodyFr:
+            "Vous bénéficiez du badge Founding Creator, 0% de commission sur vos 3 premières commandes et priorité dans la recherche !",
+          link: "/dashboard",
+        });
+      }
+      return NextResponse.json({ ok: true, isFoundingCreator: nextFounding });
+    }
+
     if (action === "TOGGLE_FEATURED") {
       const profile = await prisma.creatorProfile.findUnique({
         where: { id: body.creatorProfileId },

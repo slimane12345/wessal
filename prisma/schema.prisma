@@ -71,6 +71,7 @@ model CreatorProfile {
   reviewsCount    Int      @default(0)
   completedOrders    Int       @default(0)
   featured           Boolean   @default(false)
+  isFoundingCreator  Boolean   @default(false)
   verificationStatus String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED
   verificationCode   String?
   cinDocPath         String?

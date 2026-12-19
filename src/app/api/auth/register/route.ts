@@ -102,6 +102,11 @@ export async function POST(req: Request) {
             .slice(0, 14) || "creator";
         const handle = `${baseHandle}${Math.floor(100 + Math.random() * 900)}`;
 
+        const foundingCount = await prisma.creatorProfile.count({
+          where: { isFoundingCreator: true },
+        });
+        const qualifiesAsFounding = foundingCount < 10;
+
         await prisma.creatorProfile.create({
           data: {
             userId: user.id,
@@ -113,6 +118,8 @@ export async function POST(req: Request) {
             followersCount: 5000,
             engagementRate: 6.0,
             startingPrice: 300,
+            isFoundingCreator: qualifiesAsFounding,
+            featured: qualifiesAsFounding,
           },
         });
       }

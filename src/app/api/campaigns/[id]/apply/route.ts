@@ -93,7 +93,14 @@ export async function PATCH(
 
     // ACCEPT -> Atomically mark ACCEPTED, Lock Escrow from Brand Wallet and Create Order
     const amount = application.proposedPrice;
-    const commissionRate = await getCommissionRate();
+    const creatorProfile = await prisma.creatorProfile.findUnique({
+      where: { userId: application.creatorId },
+      select: { isFoundingCreator: true, completedOrders: true },
+    });
+    const standardRate = await getCommissionRate();
+    const isFoundingZeroCommission =
+      Boolean(creatorProfile?.isFoundingCreator) && (creatorProfile?.completedOrders ?? 0) < 3;
+    const commissionRate = isFoundingZeroCommission ? 0 : standardRate;
     const commissionAmount = Math.round(amount * commissionRate * 100) / 100;
     const creatorPayout = Math.round((amount - commissionAmount) * 100) / 100;
 

@@ -98,6 +98,7 @@ interface AdminData {
     engagementRate: number;
     completedOrders: number;
     featured?: boolean;
+    isFoundingCreator?: boolean;
     instagramUrl?: string | null;
     tiktokUrl?: string | null;
     youtubeUrl?: string | null;
@@ -518,6 +519,11 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center gap-1.5 font-extrabold text-slate-900">
                   <span>{c.user.name}</span>
                   {c.user.isVerified && <BadgeCheck className="h-4 w-4 text-emerald-600" />}
+                  {c.isFoundingCreator && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#0F172A] px-2 py-0.5 text-[10px] font-extrabold text-[#A3E635]">
+                      👑 Founding Creator
+                    </span>
+                  )}
                   {c.featured && (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
                       <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
@@ -552,6 +558,34 @@ export default function AdminPage() {
                 >
                   <Eye className="h-3.5 w-3.5" />
                   {lang === "ar" ? "مراجعة الملف" : "Examiner"}
+                </button>
+                <button
+                  onClick={() =>
+                    adminPatch(
+                      { action: "TOGGLE_FOUNDING_CREATOR", creatorProfileId: c.id },
+                      c.isFoundingCreator
+                        ? lang === "ar"
+                          ? "تم إزالة شارة المبدع المؤسس."
+                          : "Badge Founding Creator retiré."
+                        : lang === "ar"
+                        ? "👑 تم منح شارة Founding Creator (عمولة 0% على أول 3 طلبات)!"
+                        : "👑 Badge Founding Creator attribué (0% commission sur 3 commandes) !"
+                    )
+                  }
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    c.isFoundingCreator
+                      ? "bg-[#0F172A] text-[#A3E635] hover:bg-slate-800"
+                      : "border border-violet-200 bg-violet-50 text-[#6D28D9] hover:bg-violet-100"
+                  }`}
+                >
+                  👑{" "}
+                  {c.isFoundingCreator
+                    ? lang === "ar"
+                      ? "مبدع مؤسس ✓"
+                      : "Founding ✓"
+                    : lang === "ar"
+                    ? "منح Founding"
+                    : "Founding"}
                 </button>
                 <button
                   onClick={() =>

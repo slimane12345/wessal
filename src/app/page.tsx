@@ -219,6 +219,77 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* WESSAL Founding Creators Program Spotlight */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-violet-300/40 bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#4C1D95] p-8 text-white shadow-xl sm:p-10">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(163,230,53,0.16),transparent_45%)]" />
+          <div className="relative grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#A3E635]/15 px-3.5 py-1 text-xs font-extrabold text-[#A3E635] ring-1 ring-[#A3E635]/40">
+                👑 {lang === "ar" ? "برنامج خاص لأول 10 صناع محتوى فقط" : "Programme exclusif — 10 premiers créateurs"}
+              </div>
+              <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl">
+                {lang === "ar"
+                  ? "WESSAL Founding Creators — المبدعون المؤسسون"
+                  : "WESSAL Founding Creators — Les Créateurs Fondateurs"}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                {lang === "ar"
+                  ? "كن من أوائل 10 صناع محتوى ينضمون إلى وصال واستفد من امتيازات إطلاق حقيقية ومفعّلة تلقائياً في حسابك:"
+                  : "Faites partie des 10 premiers créateurs sur Wessal et profitez d'avantages exclusifs activés automatiquement :"}
+              </p>
+
+              <div className="mt-5 grid gap-2.5 text-xs sm:grid-cols-2">
+                {(lang === "ar"
+                  ? [
+                      "التسجيل المجاني 100%",
+                      "عمولة 0% على أول 3 طلبات مكتملة",
+                      "شارة Founding Creator الرسمية",
+                      "أولوية الظهور في نتائج البحث خلال الإطلاق",
+                      "المساعدة في إعداد الملف المهني",
+                      "حرية كاملة في تحديد أسعار خدماتك",
+                      "عدم فرض حصرية العمل مع المنصة",
+                    ]
+                  : [
+                      "Inscription 100% gratuite",
+                      "0% de commission sur vos 3 premières commandes",
+                      "Badge officiel Founding Creator",
+                      "Priorité dans les résultats de recherche",
+                      "Accompagnement pour votre profil pro",
+                      "Liberté totale sur vos tarifs",
+                      "Aucune exclusivité imposée",
+                    ]
+                ).map((perk, idx) => (
+                  <div key={idx} className="flex items-center gap-2 font-bold text-slate-100">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#A3E635]" />
+                    <span>{perk}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col items-start justify-center rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-xs lg:col-span-5 lg:items-center lg:text-center">
+              <div className="text-4xl font-black text-[#A3E635]">0%</div>
+              <div className="mt-1 text-sm font-extrabold text-white">
+                {lang === "ar" ? "عمولة على أول 3 طلبات مكتملة" : "Commission sur vos 3 premières commandes"}
+              </div>
+              <p className="mt-2 text-xs text-slate-300">
+                {lang === "ar"
+                  ? "تحصل على 100% من أرباحك مع حماية Escrow والعلامة المائية."
+                  : "Gardez 100% de vos revenus avec protection Escrow et filigrane."}
+              </p>
+              <Link
+                href="/auth?mode=register&role=CREATOR"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#A3E635] px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-lime-300"
+              >
+                {lang === "ar" ? "احجز مقعدك ضمن المبدعين المؤسسين" : "Rejoindre les Founding Creators"}
+                <Arrow className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

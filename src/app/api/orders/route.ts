@@ -115,7 +115,10 @@ export async function POST(req: Request) {
     }
 
     const amount = pkg.price + usageRightsFee;
-    const commissionRate = await getCommissionRate();
+    const standardCommissionRate = await getCommissionRate();
+    const isFoundingZeroCommission =
+      Boolean(pkg.creator.isFoundingCreator) && pkg.creator.completedOrders < 3;
+    const commissionRate = isFoundingZeroCommission ? 0 : standardCommissionRate;
     const commissionAmount = Math.round(amount * commissionRate * 100) / 100;
     const creatorPayout = Math.round((amount - commissionAmount) * 100) / 100;
 

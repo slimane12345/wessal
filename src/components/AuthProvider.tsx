@@ -34,6 +34,7 @@ export interface AuthUser {
     reviewsCount: number;
     completedOrders: number;
     featured?: boolean;
+    isFoundingCreator?: boolean;
     packages: Array<{
       id: string;
       titleAr: string;

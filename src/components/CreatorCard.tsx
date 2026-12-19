@@ -21,6 +21,7 @@ export interface CreatorCardData {
   rating: number;
   reviewsCount: number;
   completedOrders: number;
+  isFoundingCreator?: boolean;
   portfolioJson?: string;
   creatorScore?: CreatorScoreResult;
   user: {
@@ -129,6 +130,11 @@ export function CreatorCard({ creator }: { creator: CreatorCardData }) {
 
         {/* Tags */}
         <div className="mt-3 flex flex-wrap gap-1.5">
+          {creator.isFoundingCreator && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#0F172A] to-[#6D28D9] px-2.5 py-0.5 text-[10px] font-extrabold text-[#A3E635] shadow-xs">
+              👑 Founding Creator
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">
             <Sparkles className="h-3 w-3" />
             {typeLabel}

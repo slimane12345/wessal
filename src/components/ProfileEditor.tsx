@@ -414,7 +414,25 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
               {t.dashboard.portfolioManager}
             </h3>
 
-            {user.creatorProfile?.featured ? (
+            {user.creatorProfile?.isFoundingCreator ? (
+              <div className="mt-3 rounded-2xl border border-violet-300 bg-gradient-to-r from-[#0F172A] to-[#4C1D95] px-4 py-3 text-xs text-white shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-[#A3E635]">
+                    👑 {lang === "ar" ? "WESSAL Founding Creator — المبدع المؤسس" : "WESSAL Founding Creator"}
+                  </span>
+                  <span className="rounded-full bg-[#A3E635] px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                    {lang === "ar"
+                      ? `متبقي ${Math.max(0, 3 - (user.creatorProfile.completedOrders || 0))} من 3 طلبات بعمولة 0%`
+                      : `${Math.max(0, 3 - (user.creatorProfile.completedOrders || 0))}/3 commandes à 0% commission`}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-200">
+                  {lang === "ar"
+                    ? "تستفيد من عمولة 0% على أول 3 طلبات مكتملة + أولوية الظهور في البحث + شارة المبدع المؤسس بدون أي حصرية."
+                    : "0% de commission sur vos 3 premières commandes + priorité dans la recherche + badge Founding Creator sans exclusivité."}
+                </p>
+              </div>
+            ) : user.creatorProfile?.featured ? (
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
                 {lang === "ar"
                   ? "⭐ مبروك! حسابك مميّز حالياً ويظهر بأولوية في الصفحة الرئيسية وأعلى قائمة المؤثرين."

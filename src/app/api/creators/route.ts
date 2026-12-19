@@ -37,7 +37,12 @@ export async function GET(req: Request) {
           orderBy: { price: "asc" },
         },
       },
-      orderBy: [{ featured: "desc" }, { rating: "desc" }, { completedOrders: "desc" }],
+      orderBy: [
+        { isFoundingCreator: "desc" },
+        { featured: "desc" },
+        { rating: "desc" },
+        { completedOrders: "desc" },
+      ],
     });
 
     const filtered = q

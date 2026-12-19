@@ -62,6 +62,7 @@ interface CreatorDetail {
   rating: number;
   reviewsCount: number;
   completedOrders: number;
+  isFoundingCreator?: boolean;
   user: {
     id: string;
     name: string;
@@ -266,6 +267,11 @@ export default function CreatorProfilePage() {
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                     <BadgeCheck className="h-4 w-4" />
                     {t.featured.verified}
+                  </span>
+                )}
+                {creator.isFoundingCreator && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#0F172A] to-[#6D28D9] px-3 py-0.5 text-xs font-extrabold text-[#A3E635] shadow-xs">
+                    👑 {lang === "ar" ? "Founding Creator • مبدع مؤسس" : "Founding Creator"}
                   </span>
                 )}
               </div>

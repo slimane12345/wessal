@@ -48,6 +48,7 @@ model User {
   notifications       Notification[]
   supportTickets      SupportTicket[]
   supportMessages     SupportMessage[]      @relation("SupportMessagesSent")
+  clientBrands        ClientBrand[]         @relation("AgencyClientBrands")
 }
 
 model CreatorProfile {
@@ -135,8 +136,10 @@ model Order {
   brand            User            @relation("BrandOrders", fields: [brandId], references: [id], onDelete: Cascade)
   creatorId        String
   creator          User            @relation("CreatorOrders", fields: [creatorId], references: [id], onDelete: Cascade)
-  packageId        String?
-  package          ServicePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageId             String?
+  package               ServicePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  clientBrandId         String?
+  clientBrand           ClientBrand?    @relation(fields: [clientBrandId], references: [id], onDelete: SetNull)
   title                 String
   brief                 String
   briefAttachmentsJson  String          @default("[]")
@@ -258,4 +261,20 @@ model SupportMessage {
   createdAt      DateTime      @default(now())
 
   @@index([ticketId, createdAt])
+}
+
+model ClientBrand {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation("AgencyClientBrands", fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  niche     String   @default("E-commerce")
+  city      String?
+  website   String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  orders    Order[]
+
+  @@index([ownerId, createdAt])
 }

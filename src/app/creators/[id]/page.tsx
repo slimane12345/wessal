@@ -97,6 +97,8 @@ export default function CreatorProfilePage() {
     options: USAGE_RIGHTS_OPTIONS.map((o) => ({ ...o, enabled: true })),
   });
   const [briefImages, setBriefImages] = useState<string[]>([]);
+  const [clientBrands, setClientBrands] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedClientBrandId, setSelectedClientBrandId] = useState("");
   const [isReorderFlow, setIsReorderFlow] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -151,6 +153,16 @@ export default function CreatorProfilePage() {
       .catch(() => {});
   }, [id]);
 
+  useEffect(() => {
+    if (user?.role !== "BRAND") return;
+    fetch("/api/agency/brands", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.brands) setClientBrands(d.brands);
+      })
+      .catch(() => {});
+  }, [user?.role]);
+
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPkg) return;
@@ -166,6 +178,7 @@ export default function CreatorProfilePage() {
           brief,
           attachments: briefImages,
           usageRights,
+          clientBrandId: selectedClientBrandId || undefined,
         }),
       });
       const data = await res.json();
@@ -642,6 +655,31 @@ export default function CreatorProfilePage() {
                   </>
                 );
               })()}
+
+              {/* Agency Client Brand Selector (only if Brand manages client brands) */}
+              {clientBrands.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-extrabold text-slate-700">
+                    {lang === "ar"
+                      ? "تخصيص الطلب لعلامة تجارية (وضع الوكالة — اختياري):"
+                      : "Attribuer à une marque cliente (Agence — optionnel) :"}
+                  </label>
+                  <select
+                    value={selectedClientBrandId}
+                    onChange={(e) => setSelectedClientBrandId(e.target.value)}
+                    className="w-full rounded-xl border border-violet-200 bg-violet-50/40 px-3 py-2 text-xs font-bold text-slate-800 focus:border-[#6D28D9] focus:outline-none"
+                  >
+                    <option value="">
+                      {lang === "ar" ? "الحساب الرئيسي للبراند" : "Compte principal"}
+                    </option>
+                    {clientBrands.map((cb) => (
+                      <option key={cb.id} value={cb.id}>
+                        🏢 {cb.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Smart Brief Generator */}
               <BriefGenerator

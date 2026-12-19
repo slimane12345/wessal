@@ -34,6 +34,7 @@ import ProfileEditor from "@/components/ProfileEditor";
 import SupportCenter from "@/components/SupportCenter";
 import OrderInvoiceModal from "@/components/OrderInvoiceModal";
 import WalletTransactionsView from "@/components/WalletTransactionsView";
+import AgencyDashboardTab, { AgencyClientBrand } from "@/components/AgencyDashboardTab";
 import { uploadPublicAsset } from "@/lib/client-upload";
 import { trackDepositSubmitted } from "@/lib/analytics";
 
@@ -61,6 +62,7 @@ interface OrderItem {
   deliveredAt?: string | null;
   brand: { id: string; name: string; companyName: string | null };
   creator: { id: string; name: string; creatorProfile?: { id?: string; handle: string } | null };
+  clientBrand?: { id: string; name: string; niche: string } | null;
   packageId?: string | null;
   review?: { id: string; rating: number } | null;
   messagesCount?: number;
@@ -101,11 +103,13 @@ export default function DashboardPage() {
   const { user, loading: authLoading, refreshUser } = useAuth();
   const router = useRouter();
 
-  const [tab, setTab] = useState<"orders" | "wallet" | "extra" | "profile" | "support">("orders");
+  const [tab, setTab] = useState<"orders" | "wallet" | "extra" | "agency" | "profile" | "support">("orders");
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [transactions, setTransactions] = useState<WalletTx[]>([]);
   const [platformBank, setPlatformBank] = useState({ bankName: "", rib: "", holder: "", whatsapp: "" });
   const [myCampaigns, setMyCampaigns] = useState<BrandCampaign[]>([]);
+  const [agencyBrands, setAgencyBrands] = useState<AgencyClientBrand[]>([]);
+  const [filterClientBrandId, setFilterClientBrandId] = useState<string>("");
 
   // Modals
   const [showDeposit, setShowDeposit] = useState(false);
@@ -170,10 +174,17 @@ export default function DashboardPage() {
       if (wData.rib) setWdRib(wData.rib);
     }
     if (user.role === "BRAND") {
-      const cRes = await fetch("/api/campaigns?mine=true");
+      const [cRes, aRes] = await Promise.all([
+        fetch("/api/campaigns?mine=true"),
+        fetch("/api/agency/brands"),
+      ]);
       if (cRes.ok) {
         const cData = await cRes.json();
         setMyCampaigns(cData.campaigns || []);
+      }
+      if (aRes.ok) {
+        const aData = await aRes.json();
+        setAgencyBrands(aData.brands || []);
       }
     }
   }, [user]);
@@ -500,6 +511,18 @@ export default function DashboardPage() {
         >
           {user.role === "BRAND" ? t.dashboard.myCampaigns : t.dashboard.myPackages}
         </button>
+        {user.role === "BRAND" && (
+          <button
+            onClick={() => setTab("agency")}
+            className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+              tab === "agency" ? "bg-[#6D28D9] text-white" : "text-slate-600 hover:bg-violet-50 hover:text-[#6D28D9]"
+            }`}
+          >
+            {lang === "ar"
+              ? `🏢 الوكالة (${agencyBrands.length})`
+              : `🏢 Agence (${agencyBrands.length})`}
+          </button>
+        )}
         <button
           onClick={() => setTab("profile")}
           className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
@@ -537,15 +560,66 @@ export default function DashboardPage() {
         />
       )}
 
+      {/* TAB: AGENCY MULTI-BRAND DASHBOARD */}
+      {tab === "agency" && user.role === "BRAND" && (
+        <AgencyDashboardTab
+          brands={agencyBrands}
+          onRefresh={loadAll}
+          onFilterOrdersByBrand={(brandId) => {
+            setFilterClientBrandId(brandId);
+            setTab("orders");
+          }}
+        />
+      )}
+
       {/* TAB 1: ORDERS */}
       {tab === "orders" && (
         <div className="mt-6 space-y-4">
-          {orders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-              {lang === "ar" ? "لا توجد طلبات حالياً." : "Aucune commande pour le moment."}
+          {user.role === "BRAND" && agencyBrands.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-xs">
+              <span className="font-bold text-slate-500">
+                {lang === "ar" ? "تصفية حسب العلامة:" : "Filtrer par marque :"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilterClientBrandId("")}
+                className={`rounded-lg px-3 py-1.5 font-bold transition ${
+                  !filterClientBrandId
+                    ? "bg-[#0F172A] text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {lang === "ar" ? "الكل" : "Toutes"} ({orders.length})
+              </button>
+              {agencyBrands.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setFilterClientBrandId(b.id)}
+                  className={`rounded-lg px-3 py-1.5 font-bold transition ${
+                    filterClientBrandId === b.id
+                      ? "bg-[#6D28D9] text-white"
+                      : "bg-violet-50 text-[#6D28D9] hover:bg-violet-100"
+                  }`}
+                >
+                  🏢 {b.name} ({b.ordersCount})
+                </button>
+              ))}
             </div>
-          ) : (
-            orders.map((ord) => (
+          )}
+
+          {(() => {
+            const visibleOrders = filterClientBrandId
+              ? orders.filter((o) => o.clientBrand?.id === filterClientBrandId)
+              : orders;
+            if (visibleOrders.length === 0) {
+              return (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+                  {lang === "ar" ? "لا توجد طلبات حالياً." : "Aucune commande pour le moment."}
+                </div>
+              );
+            }
+            return visibleOrders.map((ord) => (
               <div
                 key={ord.id}
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -561,6 +635,11 @@ export default function DashboardPage() {
                         {t.status[ord.status as keyof typeof t.status] || ord.status}
                       </span>
                       <span className="text-xs font-medium text-slate-400">#{ord.id.slice(-6)}</span>
+                      {ord.clientBrand && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-bold text-[#A3E635]">
+                          🏢 {ord.clientBrand.name}
+                        </span>
+                      )}
                       {ord.usageRights && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-[#6D28D9] border border-violet-200">
                           <ShieldCheck className="h-3 w-3" />
@@ -982,8 +1061,8 @@ export default function DashboardPage() {
                   </div>
                 </div>
               </div>
-            ))
-          )}
+            ));
+          })()}
         </div>
       )}
 

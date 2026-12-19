@@ -33,6 +33,7 @@ export async function GET() {
           },
         },
         package: true,
+        clientBrand: { select: { id: true, name: true, niche: true } },
         review: true,
         _count: {
           select: { messages: true },
@@ -68,9 +69,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only brands can book packages" }, { status: 403 });
     }
 
-    const { packageId, brief, attachments, usageRights } = await req.json();
+    const { packageId, brief, attachments, usageRights, clientBrandId } = await req.json();
     if (!packageId || !brief?.trim()) {
       return NextResponse.json({ error: "Package and brief are required" }, { status: 400 });
+    }
+
+    let validClientBrandId: string | null = null;
+    if (typeof clientBrandId === "string" && clientBrandId.trim()) {
+      const ownedBrand = await prisma.clientBrand.findFirst({
+        where: { id: clientBrandId.trim(), ownerId: user.id },
+        select: { id: true },
+      });
+      if (ownedBrand) validClientBrandId = ownedBrand.id;
     }
 
     const safeAttachments: string[] = Array.isArray(attachments)
@@ -128,6 +138,7 @@ export async function POST(req: Request) {
             brandId: user.id,
             creatorId: pkg.creator.userId,
             packageId: pkg.id,
+            clientBrandId: validClientBrandId,
             title: pkg.titleAr,
             brief: brief.trim(),
             briefAttachmentsJson: JSON.stringify(safeAttachments),

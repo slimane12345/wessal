@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { sendWebPushToUser } from "@/lib/web-push";
 
 export interface CreateNotificationInput {
   userId: string;
@@ -23,6 +24,13 @@ export async function createNotification(input: CreateNotificationInput) {
         link: input.link || "/dashboard",
       },
     });
+
+    // Fire-and-forget Web Push notification to user's subscribed phones/browsers
+    sendWebPushToUser(input.userId, {
+      title: input.titleAr,
+      body: input.bodyAr,
+      url: input.link || "/dashboard",
+    }).catch(() => {});
   } catch (err) {
     console.error("Failed to create notification:", err);
   }

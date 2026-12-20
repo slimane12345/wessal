@@ -384,13 +384,34 @@ export function NotificationBell() {
       {pushSupported && (
         <div className="border-b border-violet-100 bg-violet-50/70 px-4 py-2.5">
           {pushSubscribed ? (
-            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-emerald-800">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                 {lang === "ar"
                   ? "إشعارات الهاتف مفعّلة (تصلك حتى خارج المنصة)"
                   : "Alertes téléphone actives (même hors plateforme)"}
               </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  setPushMsg(
+                    lang === "ar"
+                      ? "جاري إرسال إشعار تجريبي لهاتفك..."
+                      : "Envoi d'une notification test..."
+                  );
+                  const r = await fetch("/api/notifications/push", { method: "PUT" });
+                  if (r.ok) {
+                    setPushMsg(
+                      lang === "ar"
+                        ? "✅ تم الإرسال! انظر أعلى شاشة هاتفك الآن."
+                        : "✅ Envoyée ! Regardez en haut de votre écran."
+                    );
+                  }
+                }}
+                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-extrabold text-white hover:bg-emerald-700"
+              >
+                {lang === "ar" ? "تجربة الإشعار 🧪" : "Tester 🧪"}
+              </button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">

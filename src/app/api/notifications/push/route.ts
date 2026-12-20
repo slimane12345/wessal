@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { getVapidPublicKey } from "@/lib/web-push";
+import { getVapidPublicKey, sendWebPushToUser } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 
@@ -66,5 +66,23 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.error("DELETE push subscription error:", err);
     return NextResponse.json({ error: "Failed to remove push subscription" }, { status: 500 });
+  }
+}
+
+export async function PUT() {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    await sendWebPushToUser(user.id, {
+      title: "🔔 اختبار إشعارات وصال — WESSAL",
+      body: "ممتاز! إشعارات الهاتف تعمل بنجاح وستصلك التنبيهات حتى عند إغلاق المنصة.",
+      url: "/dashboard",
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("PUT test push error:", err);
+    return NextResponse.json({ error: "Failed to send test push" }, { status: 500 });
   }
 }

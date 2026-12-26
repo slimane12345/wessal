@@ -166,6 +166,9 @@ export default function AdminPage() {
   const [bankName, setBankName] = useState("CIH Bank");
   const [bankRib, setBankRib] = useState("");
   const [bankHolder, setBankHolder] = useState("");
+  const [metaPixelId, setMetaPixelId] = useState("");
+  const [tiktokPixelId, setTiktokPixelId] = useState("");
+  const [ga4Id, setGa4Id] = useState("");
   const [usageRightsConfig, setUsageRightsConfig] = useState<UsageRightsConfig | null>(null);
   const [reviewCreator, setReviewCreator] = useState<AdminData["creators"][number] | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -193,6 +196,9 @@ export default function AdminPage() {
       setBankName(json.settings.bank_name || "CIH Bank");
       setBankRib(json.settings.bank_rib || "");
       setBankHolder(json.settings.bank_holder || "");
+      setMetaPixelId(json.settings.meta_pixel_id || "");
+      setTiktokPixelId(json.settings.tiktok_pixel_id || "");
+      setGa4Id(json.settings.ga4_id || "");
       if (json.usageRightsConfig) {
         setUsageRightsConfig(json.usageRightsConfig);
       }
@@ -844,6 +850,78 @@ export default function AdminPage() {
                 {t.admin.saveSettings}
               </button>
             </form>
+
+            {/* Marketing Pixels & Analytics (Live Instant Save — No Redeploy Needed!) */}
+            <div className="mt-8 border-t border-slate-200 pt-6">
+              <div className="mb-2 flex items-center gap-2 font-extrabold text-slate-900">
+                <TrendingUp className="h-5 w-5 text-[#6D28D9]" />
+                {lang === "ar"
+                  ? "تتبع الإعلانات والبيكسل (Meta / TikTok / GA4)"
+                  : "Pixels publicitaires (Meta / TikTok / GA4)"}
+              </div>
+              <p className="mb-4 text-xs text-slate-500">
+                {lang === "ar"
+                  ? "أدخل رقم البيكسل هنا واضغط حفظ — يتفعّل فوراً على wessall.online بدون الحاجة لإعادة النشر!"
+                  : "Collez vos IDs ici et enregistrez — activation immédiate sans redéploiement !"}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  adminPatch(
+                    {
+                      action: "UPDATE_PIXELS",
+                      meta_pixel_id: metaPixelId,
+                      tiktok_pixel_id: tiktokPixelId,
+                      ga4_id: ga4Id,
+                    },
+                    lang === "ar"
+                      ? "✅ تم حفظ وتفعيل البيكسل فوراً على الموقع!"
+                      : "✅ Pixels enregistrés et activés immédiatement !"
+                  );
+                }}
+                className="space-y-3"
+              >
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Meta Pixel ID (Facebook / Instagram)
+                  </label>
+                  <input
+                    value={metaPixelId}
+                    onChange={(e) => setMetaPixelId(e.target.value)}
+                    placeholder="Ex: 123456789012345"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    TikTok Pixel ID
+                  </label>
+                  <input
+                    value={tiktokPixelId}
+                    onChange={(e) => setTiktokPixelId(e.target.value)}
+                    placeholder="Ex: C1234567890ABCDEFG"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Google Analytics 4 (Measurement ID)
+                  </label>
+                  <input
+                    value={ga4Id}
+                    onChange={(e) => setGa4Id(e.target.value)}
+                    placeholder="Ex: G-XXXXXXXXXX"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#0F172A] px-6 py-2.5 text-sm font-bold text-[#A3E635] hover:bg-slate-800"
+                >
+                  {lang === "ar" ? "حفظ وتفعيل البيكسل الآن" : "Activer les Pixels maintenant"}
+                </button>
+              </form>
+            </div>
           </div>
 
           {/* Usage Rights Feature Settings */}

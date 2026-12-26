@@ -7,6 +7,7 @@ import { ShortlistProvider } from "@/components/ShortlistProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AnalyticsScripts } from "@/components/AnalyticsScripts";
+import { getPlatformSettings } from "@/lib/auth";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -19,6 +20,8 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   weight: ["400", "500", "600", "700", "800"],
 });
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://wessall.online"),
@@ -55,15 +58,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || process.env.META_PIXEL_ID || "";
+  let tiktokPixelId = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || process.env.TIKTOK_PIXEL_ID || "";
+  let gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || process.env.GA_MEASUREMENT_ID || "";
+
+  try {
+    const settings = await getPlatformSettings();
+    if (settings.meta_pixel_id?.trim()) metaPixelId = settings.meta_pixel_id.trim();
+    if (settings.tiktok_pixel_id?.trim()) tiktokPixelId = settings.tiktok_pixel_id.trim();
+    if (settings.ga4_id?.trim()) gaId = settings.ga4_id.trim();
+  } catch {
+    // Fallback to env vars if DB is unavailable during build
+  }
+
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} ${jakarta.variable}`}>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <AnalyticsScripts />
+        <AnalyticsScripts
+          metaPixelId={metaPixelId}
+          tiktokPixelId={tiktokPixelId}
+          gaId={gaId}
+        />
         <LanguageProvider>
           <AuthProvider>
             <ShortlistProvider>

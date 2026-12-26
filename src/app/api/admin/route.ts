@@ -663,6 +663,22 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ ok: true, usageRightsConfig: sanitized });
     }
 
+    if (action === "UPDATE_PIXELS") {
+      const updates: [string, string][] = [
+        ["meta_pixel_id", String(body.meta_pixel_id ?? "").trim()],
+        ["tiktok_pixel_id", String(body.tiktok_pixel_id ?? "").trim()],
+        ["ga4_id", String(body.ga4_id ?? "").trim()],
+      ];
+      for (const [key, value] of updates) {
+        await prisma.platformSetting.upsert({
+          where: { key },
+          update: { value },
+          create: { key, value },
+        });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "UPDATE_SETTINGS") {
       const updates: [string, string][] = [
         ["commission_rate", String(body.commission_rate ?? "10")],

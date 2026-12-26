@@ -7,7 +7,7 @@ import { trackPageView } from "@/lib/analytics";
 
 const SAFE_ID_REGEX = /^[A-Za-z0-9_-]{4,40}$/;
 
-function sanitizeId(raw: string | undefined): string | null {
+function sanitizeId(raw: string | undefined | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   return SAFE_ID_REGEX.test(trimmed) ? trimmed : null;
@@ -19,7 +19,6 @@ function RouteChangeTracker() {
   const isFirstLoad = useRef(true);
 
   useEffect(() => {
-    // Skip initial mount because the base pixel snippets already fire the first PageView
     if (isFirstLoad.current) {
       isFirstLoad.current = false;
       return;
@@ -32,10 +31,16 @@ function RouteChangeTracker() {
   return null;
 }
 
-export function AnalyticsScripts() {
-  const gaId = sanitizeId(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
-  const metaPixelId = sanitizeId(process.env.NEXT_PUBLIC_META_PIXEL_ID);
-  const tiktokPixelId = sanitizeId(process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID);
+interface AnalyticsScriptsProps {
+  gaId?: string;
+  metaPixelId?: string;
+  tiktokPixelId?: string;
+}
+
+export function AnalyticsScripts(props: AnalyticsScriptsProps) {
+  const gaId = sanitizeId(props.gaId || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+  const metaPixelId = sanitizeId(props.metaPixelId || process.env.NEXT_PUBLIC_META_PIXEL_ID);
+  const tiktokPixelId = sanitizeId(props.tiktokPixelId || process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID);
 
   if (!gaId && !metaPixelId && !tiktokPixelId) {
     return null;
@@ -68,20 +73,31 @@ export function AnalyticsScripts() {
 
       {/* Meta (Facebook / Instagram) Pixel */}
       {metaPixelId && (
-        <Script id="wessal-meta-pixel" strategy="afterInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${metaPixelId}');
-            fbq('track', 'PageView');
-          `}
-        </Script>
+        <>
+          <Script id="wessal-meta-pixel" strategy="afterInteractive">
+            {`
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('init', '${metaPixelId}');
+              fbq('track', 'PageView');
+            `}
+          </Script>
+          <noscript>
+            <img
+              height="1"
+              width="1"
+              style={{ display: "none" }}
+              src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
+              alt=""
+            />
+          </noscript>
+        </>
       )}
 
       {/* TikTok Pixel */}

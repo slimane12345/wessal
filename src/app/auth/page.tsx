@@ -168,7 +168,7 @@ function AuthContent() {
         const verifiedRole = data.user?.role || role;
         trackSignUp(verifiedRole);
         await refreshUser();
-        router.push(verifiedRole === "CREATOR" ? "/dashboard?setup=1" : "/dashboard");
+        router.push("/onboarding");
       } finally {
         setLoading(false);
       }
@@ -211,7 +211,7 @@ function AuthContent() {
         return;
       }
       await refreshUser();
-      router.push(role === "CREATOR" ? "/dashboard?setup=1" : "/dashboard");
+      router.push("/onboarding");
     } finally {
       setLoading(false);
     }

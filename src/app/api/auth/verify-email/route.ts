@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         titleFr: "🚀 Bienvenue sur Wessal ! Complétez votre profil",
         bodyAr: "أضف صورتك الشخصية + فيديو واحد + أول باقة لتبدأ الظهور للبراندات واستقبال الطلبات المدفوعة.",
         bodyFr: "Ajoutez votre photo + 1 vidéo + 1er pack pour apparaître auprès des marques et recevoir vos commandes.",
-        link: "/dashboard?setup=1",
+        link: "/onboarding",
       });
     } else if (user.role === "BRAND") {
       await createNotification({

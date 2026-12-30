@@ -37,7 +37,6 @@ import OrderInvoiceModal from "@/components/OrderInvoiceModal";
 import WalletTransactionsView from "@/components/WalletTransactionsView";
 import AgencyDashboardTab, { AgencyClientBrand } from "@/components/AgencyDashboardTab";
 import { CreatorStudioHeader } from "@/components/CreatorStudioHeader";
-import CreatorOnboardingWizard from "@/components/CreatorOnboardingWizard";
 import { uploadPublicAsset } from "@/lib/client-upload";
 import { trackDepositSubmitted } from "@/lib/analytics";
 
@@ -108,7 +107,6 @@ function DashboardContent() {
   const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<"orders" | "wallet" | "extra" | "agency" | "profile" | "support">("orders");
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [transactions, setTransactions] = useState<WalletTx[]>([]);
@@ -234,7 +232,11 @@ function DashboardContent() {
         window.sessionStorage.getItem("wessal_onboarding_dismissed") === "1";
 
       if (wantSetup || (isCriticallyIncomplete && !dismissed && !qTab)) {
-        setShowOnboarding(true);
+        if (typeof window !== "undefined") {
+          window.sessionStorage.setItem("wessal_onboarding_dismissed", "1");
+        }
+        router.replace("/onboarding");
+        return;
       }
     }
     setOnboardingChecked(true);
@@ -477,7 +479,7 @@ function DashboardContent() {
               setShowAddPkg(true);
             }}
             onGoToTab={(nextTab) => setTab(nextTab)}
-            onStartWizard={() => setShowOnboarding(true)}
+            onStartWizard={() => router.push("/onboarding")}
           />
           {toast && (
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-100 p-3.5 text-sm font-bold text-emerald-800">
@@ -713,14 +715,13 @@ function DashboardContent() {
                           ? `لكي تحصل على أول طلب مدفوع، ينقصك الآن: ${missingItems.join(" • ")}.`
                           : `Pour recevoir votre 1ère commande, il manque : ${missingItems.join(" • ")}.`}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowOnboarding(true)}
+                      <Link
+                        href="/onboarding"
                         className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#6D28D9] px-6 py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-violet-800"
                       >
                         <Rocket className="h-4 w-4 text-[#A3E635]" />
                         {lang === "ar" ? "أكمل ملفي الآن (دقيقتين فقط)" : "Compléter mon profil (2 min)"}
-                      </button>
+                      </Link>
                     </div>
                   );
                 }
@@ -1891,23 +1892,6 @@ function DashboardContent() {
             </form>
           </div>
         </div>
-      )}
-      {/* CREATOR ONBOARDING WIZARD */}
-      {showOnboarding && user.role === "CREATOR" && (
-        <CreatorOnboardingWizard
-          user={user}
-          onClose={() => {
-            if (typeof window !== "undefined") {
-              window.sessionStorage.setItem("wessal_onboarding_dismissed", "1");
-            }
-            setShowOnboarding(false);
-          }}
-          onUpdated={async (msg) => {
-            await refreshUser();
-            if (msg) notify(msg);
-          }}
-          onGoToProfile={() => setTab("profile")}
-        />
       )}
     </div>
   );

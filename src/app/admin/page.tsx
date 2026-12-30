@@ -34,6 +34,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { formatMAD } from "@/lib/constants";
 import type { UsageRightsConfig } from "@/lib/usage-rights";
 import OrderChatModal from "@/components/OrderChatModal";
+import AdminEmailCampaignsTab from "@/components/AdminEmailCampaignsTab";
 
 interface AdminData {
   stats: {
@@ -161,7 +162,7 @@ export default function AdminPage() {
   const router = useRouter();
 
   const [data, setData] = useState<AdminData | null>(null);
-  const [tab, setTab] = useState<"finance" | "creators" | "brands" | "disputes" | "settings">("finance");
+  const [tab, setTab] = useState<"finance" | "creators" | "brands" | "disputes" | "campaigns" | "settings">("finance");
   const [commissionRate, setCommissionRate] = useState("10");
   const [bankName, setBankName] = useState("CIH Bank");
   const [bankRib, setBankRib] = useState("");
@@ -405,6 +406,7 @@ export default function AdminPage() {
                   }`,
           },
           { id: "disputes", label: lang === "ar" ? `النزاعات (${data.disputedOrders.length})` : `Litiges (${data.disputedOrders.length})` },
+          { id: "campaigns", label: lang === "ar" ? "📧 حملات البريد والعروض" : "📧 Campagnes E-mail" },
           { id: "settings", label: lang === "ar" ? "إعدادات العمولة والبنك" : "Commission & Banque" },
         ].map((item) => (
           <button
@@ -781,6 +783,11 @@ export default function AdminPage() {
             ))
           )}
         </div>
+      )}
+
+      {/* TAB: EMAIL CAMPAIGNS & OFFERS */}
+      {tab === "campaigns" && (
+        <AdminEmailCampaignsTab onNotify={(msg) => notify(msg)} />
       )}
 
       {/* TAB: SETTINGS */}

@@ -106,3 +106,87 @@ export async function sendPasswordResetEmail(
 
   return { sent: true };
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeSafeHref(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return null;
+}
+
+export interface CampaignEmailInput {
+  to: string;
+  recipientName: string;
+  subject: string;
+  headline?: string;
+  body: string;
+  ctaText?: string;
+  ctaUrl?: string;
+}
+
+export async function sendPromotionalCampaignEmail(
+  input: CampaignEmailInput
+): Promise<{ sent: boolean; devMode?: boolean }> {
+  const safeName = input.recipientName || "عضو وصال";
+  const personalizedSubject = input.subject.replace(/\{name\}/gi, safeName).trim();
+  const personalizedHeadline = (input.headline || "").replace(/\{name\}/gi, safeName).trim();
+  const personalizedBody = input.body.replace(/\{name\}/gi, safeName).trim();
+  const safeCtaUrl = sanitizeSafeHref(input.ctaUrl);
+  const safeCtaText = (input.ctaText || "").trim();
+
+  if (!isSmtpConfigured()) {
+    console.log(`[Wessal Campaign Email - Dev Mode] ${input.to} -> ${personalizedSubject}`);
+    return { sent: false, devMode: true };
+  }
+
+  const from = process.env.SMTP_FROM || `Wessal <${process.env.SMTP_USER}>`;
+  const transporter = getTransporter();
+
+  const bodyHtml = escapeHtml(personalizedBody).replace(/\r?\n/g, "<br/>");
+  const headlineHtml = personalizedHeadline
+    ? `<h2 style="margin: 0 0 14px; font-size: 19px; color: #0f172a; line-height: 1.4;">${escapeHtml(personalizedHeadline)}</h2>`
+    : "";
+  const ctaHtml =
+    safeCtaUrl && safeCtaText
+      ? `<div style="text-align: center; margin: 26px 0 10px;">
+           <a href="${escapeHtml(safeCtaUrl)}" style="display: inline-block; background: #6d28d9; color: #ffffff; text-decoration: none; font-weight: 800; padding: 13px 28px; border-radius: 12px; font-size: 14px;">
+             ${escapeHtml(safeCtaText)}
+           </a>
+         </div>`
+      : "";
+
+  await transporter.sendMail({
+    from,
+    to: input.to,
+    subject: personalizedSubject,
+    html: `
+      <div style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; background: #ffffff;">
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #3b0764 55%, #6d28d9 100%); color: #ffffff; padding: 24px; text-align: center;">
+          <h1 style="margin: 0; font-size: 22px; letter-spacing: 0.5px;">WESSAL | وصال</h1>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #a3e635; font-weight: bold;">كنربطو الإبداع بالفرص • wessall.online</p>
+        </div>
+        <div style="padding: 28px 26px; background: #ffffff; color: #1e293b; direction: rtl; text-align: right; line-height: 1.8;">
+          ${headlineHtml}
+          <div style="font-size: 14px; color: #334155;">${bodyHtml}</div>
+          ${ctaHtml}
+        </div>
+        <div style="padding: 16px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; direction: rtl;">
+          <p style="margin: 0; font-size: 11px; color: #64748b;">
+            وصلتك هذه الرسالة لأنك مسجل في منصة <strong>وصال (wessall.online)</strong>.
+          </p>
+        </div>
+      </div>
+    `,
+  });
+
+  return { sent: true };
+}

@@ -19,6 +19,7 @@ export async function GET(req: Request) {
         ...(creatorType ? { creatorType } : {}),
         ...(featured ? { featured: true } : {}),
         user: {
+          emailVerified: true,
           ...(city ? { city } : {}),
           ...(verifiedOnly ? { isVerified: true } : {}),
         },

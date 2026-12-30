@@ -65,6 +65,49 @@ export async function POST(req: Request) {
     await setSessionCookie(user.id, user.role);
 
     if (user.role === "CREATOR") {
+      // Grant Founding Creator & featured priority ONLY after email verification
+      const existingProfile = await prisma.creatorProfile.findUnique({
+        where: { userId: user.id },
+      });
+      const foundingCount = await prisma.creatorProfile.count({
+        where: { isFoundingCreator: true },
+      });
+      const qualifiesAsFounding = foundingCount < 10;
+
+      if (existingProfile) {
+        if (!existingProfile.isFoundingCreator && qualifiesAsFounding) {
+          await prisma.creatorProfile.update({
+            where: { userId: user.id },
+            data: {
+              isFoundingCreator: true,
+              featured: true,
+            },
+          });
+        }
+      } else {
+        const baseHandle =
+          user.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .slice(0, 14) || "creator";
+        const handle = `${baseHandle}${Math.floor(100 + Math.random() * 900)}`;
+        await prisma.creatorProfile.create({
+          data: {
+            userId: user.id,
+            handle,
+            bioAr: "صانع محتوى مغربي جاهز للتعاون مع البراندات ومشاريع التجارة الإلكترونية.",
+            bioFr: "Créateur de contenu marocain prêt à collaborer avec les marques et boutiques e-commerce.",
+            niche: "E-commerce",
+            creatorType: "UGC",
+            followersCount: 5000,
+            engagementRate: 6.0,
+            startingPrice: 300,
+            isFoundingCreator: qualifiesAsFounding,
+            featured: qualifiesAsFounding,
+          },
+        });
+      }
+
       await createNotification({
         userId: user.id,
         type: "SYSTEM",

@@ -59,6 +59,9 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.creatorProfile.findMany({
+        where: {
+          user: { emailVerified: true },
+        },
         include: {
           user: {
             select: {
@@ -77,7 +80,7 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.user.findMany({
-        where: { role: "BRAND" },
+        where: { role: "BRAND", emailVerified: true },
         select: {
           id: true,
           name: true,
@@ -101,7 +104,7 @@ export async function GET() {
       getPlatformSettings(),
       prisma.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } }),
       prisma.user.aggregate({
-        where: { role: { in: ["BRAND", "CREATOR"] } },
+        where: { role: { in: ["BRAND", "CREATOR"] }, emailVerified: true },
         _sum: { walletBalance: true },
       }),
     ]);

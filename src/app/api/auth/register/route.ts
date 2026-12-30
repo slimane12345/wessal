@@ -35,6 +35,21 @@ export async function POST(req: Request) {
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
+
+    // Auto-clean abandoned unverified signups older than 24h (0 balance, never verified)
+    const staleBefore = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await prisma.user
+      .deleteMany({
+        where: {
+          emailVerified: false,
+          role: { in: ["BRAND", "CREATOR"] },
+          walletBalance: 0,
+          escrowBalance: 0,
+          createdAt: { lt: staleBefore },
+        },
+      })
+      .catch(() => {});
+
     const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing && existing.emailVerified) {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });
@@ -102,11 +117,6 @@ export async function POST(req: Request) {
             .slice(0, 14) || "creator";
         const handle = `${baseHandle}${Math.floor(100 + Math.random() * 900)}`;
 
-        const foundingCount = await prisma.creatorProfile.count({
-          where: { isFoundingCreator: true },
-        });
-        const qualifiesAsFounding = foundingCount < 10;
-
         await prisma.creatorProfile.create({
           data: {
             userId: user.id,
@@ -118,8 +128,9 @@ export async function POST(req: Request) {
             followersCount: 5000,
             engagementRate: 6.0,
             startingPrice: 300,
-            isFoundingCreator: qualifiesAsFounding,
-            featured: qualifiesAsFounding,
+            // Defer Founding Creator & featured status until email is verified
+            isFoundingCreator: false,
+            featured: false,
           },
         });
       }

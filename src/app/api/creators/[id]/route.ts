@@ -10,6 +10,7 @@ export async function GET(
     const { id } = await context.params;
     const profile = await prisma.creatorProfile.findFirst({
       where: {
+        user: { emailVerified: true },
         OR: [{ id }, { handle: id }, { userId: id }],
       },
       include: {

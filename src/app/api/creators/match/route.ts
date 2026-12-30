@@ -100,6 +100,9 @@ export async function POST(req: Request) {
       .slice(0, 20);
 
     const profiles = await prisma.creatorProfile.findMany({
+      where: {
+        user: { emailVerified: true },
+      },
       include: {
         user: {
           select: {

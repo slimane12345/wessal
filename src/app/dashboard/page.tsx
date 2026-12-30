@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState, useCallback, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Wallet,
@@ -25,6 +25,7 @@ import {
   Lock,
   Download,
   RefreshCw,
+  Rocket,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
@@ -36,6 +37,7 @@ import OrderInvoiceModal from "@/components/OrderInvoiceModal";
 import WalletTransactionsView from "@/components/WalletTransactionsView";
 import AgencyDashboardTab, { AgencyClientBrand } from "@/components/AgencyDashboardTab";
 import { CreatorStudioHeader } from "@/components/CreatorStudioHeader";
+import CreatorOnboardingWizard from "@/components/CreatorOnboardingWizard";
 import { uploadPublicAsset } from "@/lib/client-upload";
 import { trackDepositSubmitted } from "@/lib/analytics";
 
@@ -99,12 +101,15 @@ interface BrandCampaign {
   }>;
 }
 
-export default function DashboardPage() {
+function DashboardContent() {
   const { lang, t } = useLang();
   const { user, loading: authLoading, refreshUser } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<"orders" | "wallet" | "extra" | "agency" | "profile" | "support">("orders");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [transactions, setTransactions] = useState<WalletTx[]>([]);
   const [platformBank, setPlatformBank] = useState({ bankName: "", rib: "", holder: "", whatsapp: "" });
@@ -199,6 +204,41 @@ export default function DashboardPage() {
       loadAll();
     }
   }, [authLoading, user, router, loadAll]);
+
+  // Honor URL deep-links (?tab=profile|extra|wallet|support|agency & ?setup=1)
+  // and gently auto-open the setup wizard once per session for incomplete creators
+  useEffect(() => {
+    if (!user || user.role === "ADMIN" || onboardingChecked) return;
+
+    const qTab = searchParams.get("tab");
+    const validTabs = ["orders", "wallet", "extra", "agency", "profile", "support"];
+    if (qTab && validTabs.includes(qTab)) {
+      setTab(qTab as "orders" | "wallet" | "extra" | "agency" | "profile" | "support");
+    }
+
+    if (user.role === "CREATOR") {
+      const wantSetup = searchParams.get("setup") === "1";
+      let portfolioCount = 0;
+      try {
+        const parsed = JSON.parse(user.creatorProfile?.portfolioJson || "[]");
+        if (Array.isArray(parsed)) portfolioCount = parsed.length;
+      } catch {
+        portfolioCount = 0;
+      }
+      const packagesCount = user.creatorProfile?.packages?.length ?? 0;
+      const isCriticallyIncomplete =
+        !user.avatarUrl && portfolioCount === 0 && packagesCount === 0;
+
+      const dismissed =
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem("wessal_onboarding_dismissed") === "1";
+
+      if (wantSetup || (isCriticallyIncomplete && !dismissed && !qTab)) {
+        setShowOnboarding(true);
+      }
+    }
+    setOnboardingChecked(true);
+  }, [user, searchParams, onboardingChecked]);
 
   if (authLoading || !user) {
     return <div className="py-16 text-center text-slate-500">Loading...</div>;
@@ -437,6 +477,7 @@ export default function DashboardPage() {
               setShowAddPkg(true);
             }}
             onGoToTab={(nextTab) => setTab(nextTab)}
+            onStartWizard={() => setShowOnboarding(true)}
           />
           {toast && (
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-100 p-3.5 text-sm font-bold text-emerald-800">
@@ -642,6 +683,48 @@ export default function DashboardPage() {
               ? orders.filter((o) => o.clientBrand?.id === filterClientBrandId)
               : orders;
             if (visibleOrders.length === 0) {
+              if (user.role === "CREATOR") {
+                let pCount = 0;
+                try {
+                  const parsed = JSON.parse(user.creatorProfile?.portfolioJson || "[]");
+                  if (Array.isArray(parsed)) pCount = parsed.length;
+                } catch {
+                  pCount = 0;
+                }
+                const pkgCount = user.creatorProfile?.packages?.length ?? 0;
+                const missingItems: string[] = [];
+                if (!user.avatarUrl) missingItems.push(lang === "ar" ? "الصورة الشخصية" : "Photo de profil");
+                if (pCount === 0) missingItems.push(lang === "ar" ? "فيديو في البورتفوليو" : "Vidéo portfolio");
+                if (pkgCount === 0) missingItems.push(lang === "ar" ? "باقة خدمة وسعر" : "Pack de service");
+
+                if (missingItems.length > 0) {
+                  return (
+                    <div className="rounded-3xl border-2 border-dashed border-violet-300 bg-gradient-to-br from-violet-50 via-white to-lime-50/40 p-8 text-center">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6D28D9] text-[#A3E635] shadow-md">
+                        <Rocket className="h-6 w-6" />
+                      </div>
+                      <h3 className="mt-3 text-base font-extrabold text-slate-900">
+                        {lang === "ar"
+                          ? "ملفك غير ظاهر بشكل كامل للبراندات بعد!"
+                          : "Votre profil n'est pas encore prêt pour les marques !"}
+                      </h3>
+                      <p className="mx-auto mt-1.5 max-w-md text-xs text-slate-600">
+                        {lang === "ar"
+                          ? `لكي تحصل على أول طلب مدفوع، ينقصك الآن: ${missingItems.join(" • ")}.`
+                          : `Pour recevoir votre 1ère commande, il manque : ${missingItems.join(" • ")}.`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowOnboarding(true)}
+                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#6D28D9] px-6 py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-violet-800"
+                      >
+                        <Rocket className="h-4 w-4 text-[#A3E635]" />
+                        {lang === "ar" ? "أكمل ملفي الآن (دقيقتين فقط)" : "Compléter mon profil (2 min)"}
+                      </button>
+                    </div>
+                  );
+                }
+              }
               return (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
                   {lang === "ar" ? "لا توجد طلبات حالياً." : "Aucune commande pour le moment."}
@@ -1809,6 +1892,31 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+      {/* CREATOR ONBOARDING WIZARD */}
+      {showOnboarding && user.role === "CREATOR" && (
+        <CreatorOnboardingWizard
+          user={user}
+          onClose={() => {
+            if (typeof window !== "undefined") {
+              window.sessionStorage.setItem("wessal_onboarding_dismissed", "1");
+            }
+            setShowOnboarding(false);
+          }}
+          onUpdated={async (msg) => {
+            await refreshUser();
+            if (msg) notify(msg);
+          }}
+          onGoToProfile={() => setTab("profile")}
+        />
+      )}
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="py-16 text-center text-slate-500">Loading...</div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }

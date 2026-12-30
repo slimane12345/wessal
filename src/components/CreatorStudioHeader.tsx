@@ -18,6 +18,7 @@ import {
   Clock,
   Sparkles,
   UserCircle2,
+  Rocket,
 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { formatMAD } from "@/lib/constants";
@@ -33,6 +34,7 @@ interface CreatorStudioHeaderProps {
   onWithdraw: () => void;
   onAddPackage: () => void;
   onGoToTab: (tab: "orders" | "wallet" | "extra" | "profile" | "support") => void;
+  onStartWizard?: () => void;
 }
 
 export function CreatorStudioHeader({
@@ -45,6 +47,7 @@ export function CreatorStudioHeader({
   onWithdraw,
   onAddPackage,
   onGoToTab,
+  onStartWizard,
 }: CreatorStudioHeaderProps) {
   const { lang } = useLang();
   const profile = user.creatorProfile;
@@ -283,8 +286,8 @@ export function CreatorStudioHeader({
 
       {/* Profile Readiness Checklist (shown until 100% complete) */}
       {readinessPct < 100 ? (
-        <div className="rounded-2xl border border-violet-200 bg-white p-5 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl border-2 border-violet-300 bg-gradient-to-br from-violet-50 via-white to-lime-50/40 p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[#6D28D9]" />
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -293,9 +296,21 @@ export function CreatorStudioHeader({
                   : "Complétez votre profil pro pour recevoir plus de commandes"}
               </h2>
             </div>
-            <span className="rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-[#6D28D9]">
-              {readinessPct}%
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-[#6D28D9]">
+                {readinessPct}%
+              </span>
+              {onStartWizard && (
+                <button
+                  type="button"
+                  onClick={onStartWizard}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-violet-800"
+                >
+                  <Rocket className="h-3.5 w-3.5 text-[#A3E635]" />
+                  {lang === "ar" ? "أكمل ملفك في دقيقتين" : "Configurer en 2 min"}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">

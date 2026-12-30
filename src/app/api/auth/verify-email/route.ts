@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(req: Request) {
   try {
@@ -62,6 +63,28 @@ export async function POST(req: Request) {
     });
 
     await setSessionCookie(user.id, user.role);
+
+    if (user.role === "CREATOR") {
+      await createNotification({
+        userId: user.id,
+        type: "SYSTEM",
+        titleAr: "🚀 مرحباً بك في وصال! أكمل ملفك في دقيقتين",
+        titleFr: "🚀 Bienvenue sur Wessal ! Complétez votre profil",
+        bodyAr: "أضف صورتك الشخصية + فيديو واحد + أول باقة لتبدأ الظهور للبراندات واستقبال الطلبات المدفوعة.",
+        bodyFr: "Ajoutez votre photo + 1 vidéo + 1er pack pour apparaître auprès des marques et recevoir vos commandes.",
+        link: "/dashboard?setup=1",
+      });
+    } else if (user.role === "BRAND") {
+      await createNotification({
+        userId: user.id,
+        type: "SYSTEM",
+        titleAr: "👋 مرحباً بك في وصال!",
+        titleFr: "👋 Bienvenue sur Wessal !",
+        bodyAr: "يمكنك الآن تصفح صناع المحتوى الموثقين أو إطلاق أول حملة UGC مع ضمان مالي Escrow.",
+        bodyFr: "Découvrez nos créateurs vérifiés ou lancez votre première campagne UGC sécurisée par Escrow.",
+        link: "/creators",
+      });
+    }
 
     return NextResponse.json({
       ok: true,

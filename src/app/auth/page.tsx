@@ -165,9 +165,10 @@ function AuthContent() {
           setError(data.error || (lang === "ar" ? "الرمز غير صحيح أو منتهي الصلاحية" : "Code invalide ou expiré"));
           return;
         }
-        trackSignUp(data.user?.role || role);
+        const verifiedRole = data.user?.role || role;
+        trackSignUp(verifiedRole);
         await refreshUser();
-        router.push("/dashboard");
+        router.push(verifiedRole === "CREATOR" ? "/dashboard?setup=1" : "/dashboard");
       } finally {
         setLoading(false);
       }
@@ -210,7 +211,7 @@ function AuthContent() {
         return;
       }
       await refreshUser();
-      router.push("/dashboard");
+      router.push(role === "CREATOR" ? "/dashboard?setup=1" : "/dashboard");
     } finally {
       setLoading(false);
     }

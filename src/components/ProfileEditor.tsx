@@ -74,7 +74,24 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
   const [mediaProgress, setMediaProgress] = useState(0);
+  const [autoSaving, setAutoSaving] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const autoPatchProfile = async (payload: Record<string, unknown>, okMsg: string) => {
+    setAutoSaving(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await onSaved(okMsg);
+      }
+    } finally {
+      setAutoSaving(false);
+    }
+  };
 
   const uploadAsset = async (
     file: File,
@@ -89,24 +106,34 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
     return result.url;
   };
 
-  const handleAddPortfolio = () => {
+  const handleAddPortfolio = async () => {
     if (!newTitle.trim()) return;
-    setPortfolio((prev) => [
-      ...prev,
-      {
-        title: newTitle.trim(),
-        platform: newPlatform,
-        views: newViews.trim() || "0",
-        ...(newMediaUrl.trim() ? { mediaUrl: newMediaUrl.trim() } : {}),
-      },
-    ]);
+    const nextItem: PortfolioItem = {
+      title: newTitle.trim(),
+      platform: newPlatform,
+      views: newViews.trim() || "0",
+      ...(newMediaUrl.trim() ? { mediaUrl: newMediaUrl.trim() } : {}),
+    };
+    const nextList = [...portfolio, nextItem];
+    setPortfolio(nextList);
     setNewTitle("");
     setNewViews("15K");
     setNewMediaUrl("");
+    await autoPatchProfile(
+      { portfolio: nextList },
+      lang === "ar"
+        ? "✅ تم إضافة وحفظ العمل في البورتفوليو تلقائياً!"
+        : "✅ Réalisation ajoutée et sauvegardée !"
+    );
   };
 
-  const handleRemovePortfolio = (index: number) => {
-    setPortfolio((prev) => prev.filter((_, i) => i !== index));
+  const handleRemovePortfolio = async (index: number) => {
+    const nextList = portfolio.filter((_, i) => i !== index);
+    setPortfolio(nextList);
+    await autoPatchProfile(
+      { portfolio: nextList },
+      lang === "ar" ? "تم حذف العمل من البورتفوليو." : "Réalisation supprimée."
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -194,7 +221,15 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
                       if (!file) return;
                       setAvatarUploading(true);
                       const url = await uploadAsset(file, "avatars");
-                      if (url) setAvatarUrl(url);
+                      if (url) {
+                        setAvatarUrl(url);
+                        await autoPatchProfile(
+                          { avatarUrl: url },
+                          lang === "ar"
+                            ? "✅ تم رفع وحفظ صورتك الشخصية تلقائياً!"
+                            : "✅ Photo de profil sauvegardée automatiquement !"
+                        );
+                      }
                       setAvatarUploading(false);
                     }}
                   />
@@ -603,7 +638,31 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
                       setMediaUploading(true);
                       setMediaProgress(0);
                       const url = await uploadAsset(file, "deliverables", setMediaProgress);
-                      if (url) setNewMediaUrl(url);
+                      if (url) {
+                        const autoTitle =
+                          newTitle.trim() ||
+                          (lang === "ar"
+                            ? `عمل فيديو ${portfolio.length + 1}`
+                            : `Vidéo portfolio ${portfolio.length + 1}`);
+                        const nextList: PortfolioItem[] = [
+                          ...portfolio,
+                          {
+                            title: autoTitle,
+                            platform: newPlatform,
+                            views: newViews.trim() || "New",
+                            mediaUrl: url,
+                          },
+                        ];
+                        setPortfolio(nextList);
+                        setNewTitle("");
+                        setNewMediaUrl("");
+                        await autoPatchProfile(
+                          { portfolio: nextList },
+                          lang === "ar"
+                            ? "✅ تم رفع وحفظ الفيديو في البورتفوليو تلقائياً!"
+                            : "✅ Vidéo téléversée et sauvegardée automatiquement !"
+                        );
+                      }
                       setMediaUploading(false);
                       e.target.value = "";
                     }}
@@ -613,11 +672,15 @@ export default function ProfileEditor({ user, onSaved }: ProfileEditorProps) {
                 <button
                   type="button"
                   onClick={handleAddPortfolio}
-                  disabled={!newTitle.trim() || mediaUploading}
+                  disabled={!newTitle.trim() || mediaUploading || autoSaving}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  {t.dashboard.addPortfolioItem}
+                  {autoSaving
+                    ? lang === "ar"
+                      ? "جاري الحفظ..."
+                      : "Sauvegarde..."
+                    : t.dashboard.addPortfolioItem}
                 </button>
               </div>
             </div>
